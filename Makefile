@@ -1,7 +1,10 @@
-.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli
+.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli check openapi dev
 
 help:
 	@echo "Foreman Workspace Commands:"
+	@echo "  make dev         - Boot Postgres, Redis, Gateway, Control Plane, and Dashboard"
+	@echo "  make check       - Run Go, Python, and TypeScript static checks"
+	@echo "  make openapi     - Export FastAPI OpenAPI schema to packages/contracts"
 	@echo "  make verify-env  - Verify local toolchain and Docker daemon"
 	@echo "  make up          - Start local Postgres and Redis containers"
 	@echo "  make down        - Stop local containers"
@@ -42,3 +45,14 @@ psql-admin:
 
 redis-cli:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env exec redis redis-cli
+
+check:
+	@echo "=== Checking Go Gateway ===" && cd apps/gateway && go vet ./...
+	@echo "=== Checking Python Control Plane ===" && cd apps/control-plane && uv run ruff check src scripts && uv run mypy src scripts
+	@echo "=== Checking Next.js Dashboard ===" && cd apps/dashboard && pnpm typecheck
+
+openapi:
+	@cd apps/control-plane && uv run python scripts/export_openapi.py
+
+dev:
+	@./scripts/dev.sh
