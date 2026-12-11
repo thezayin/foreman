@@ -1,0 +1,36 @@
+.PHONY: help verify-env up down ps logs psql redis-cli
+
+help:
+	@echo "Foreman Workspace Commands:"
+	@echo "  make verify-env  - Verify local toolchain and Docker daemon"
+	@echo "  make up          - Start local Postgres and Redis containers"
+	@echo "  make down        - Stop local containers"
+	@echo "  make ps          - Show running container status"
+	@echo "  make logs        - Tail container logs"
+	@echo "  make psql        - Open interactive PostgreSQL shell"
+	@echo "  make redis-cli   - Open interactive Redis CLI"
+
+verify-env:
+	@go version
+	@uv run --python 3.12 python --version
+	@pnpm --version
+	@opa version | head -n 1
+	@docker info >/dev/null 2>&1 && echo "Docker daemon: RUNNING"
+
+up:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env up -d
+
+down:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env down
+
+ps:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env ps
+
+logs:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env logs -f
+
+psql:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env exec postgres psql -U foreman_app -d foreman
+
+redis-cli:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env exec redis redis-cli
