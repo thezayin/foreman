@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: foreman-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-foreman}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-foreman_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-foreman_admin_dev_pw}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - foreman_pgdata:/var/lib/postgresql/data
+      - ./init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-foreman_admin} -d ${POSTGRES_DB:-foreman}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - foreman_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: foreman-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - foreman_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - foreman_net
+
+volumes:
+  foreman_pgdata:
+  foreman_redisdata:
+
+networks:
+  foreman_net:
+    driver: bridge
