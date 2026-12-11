@@ -23,7 +23,7 @@ class StoreCredentialUseCaseImpl(StoreCredentialUseCase):
             return Failure(VaultValidationError("Credential name must not be empty"))
         if len(clean_secret) < 8:
             return Failure(VaultValidationError("Secret value is too short"))
-        if not (clean_url.startswith("https://") or clean_url.startswith("http://")):
+        if not clean_url.startswith(("https://", "http://")):
             return Failure(VaultValidationError("Upstream base URL must use http or https"))
 
         try:

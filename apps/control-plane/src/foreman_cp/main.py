@@ -8,6 +8,23 @@ from foreman_cp.core.config.settings import get_settings
 from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
 from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import AesGcmEnvelopeCipher
+from foreman_cp.core.security.impl.sha256_token_generator import Sha256AgentTokenGenerator
+from foreman_cp.features.agents.data.repositories.agent_repository_impl import (
+    AgentRepositoryImpl,
+)
+from foreman_cp.features.agents.data.repositories.redis_agent_cache_repository_impl import (
+    RedisAgentCacheRepositoryImpl,
+)
+from foreman_cp.features.agents.delivery.http.agent_router import router as agent_router
+from foreman_cp.features.agents.domain.usecases.impl.list_agents_usecase_impl import (
+    ListAgentsUseCaseImpl,
+)
+from foreman_cp.features.agents.domain.usecases.impl.register_agent_usecase_impl import (
+    RegisterAgentUseCaseImpl,
+)
+from foreman_cp.features.agents.domain.usecases.impl.update_agent_status_usecase_impl import (
+    UpdateAgentStatusUseCaseImpl,
+)
 from foreman_cp.features.health.data.repositories.health_repository_impl import (
     HealthRepositoryImpl,
 )
@@ -35,6 +52,7 @@ def create_app() -> FastAPI:
         pg_pool = await create_postgres_pool(settings.database_url)
         redis_client = create_redis_client(settings.redis_url)
         cipher = AesGcmEnvelopeCipher(settings.local_vault_master_key)
+        token_gen = Sha256AgentTokenGenerator()
 
         health_repo = HealthRepositoryImpl(pg_pool=pg_pool, redis_client=redis_client)
         app.state.check_health_use_case = CheckSystemHealthUseCaseImpl(
@@ -49,6 +67,18 @@ def create_app() -> FastAPI:
         )
         app.state.list_credentials_use_case = ListCredentialsUseCaseImpl(
             repository=vault_repo,
+        )
+
+        agent_repo = AgentRepositoryImpl(pg_pool=pg_pool)
+        agent_cache_repo = RedisAgentCacheRepositoryImpl(redis_client=redis_client)
+        app.state.register_agent_use_case = RegisterAgentUseCaseImpl(
+            repository=agent_repo,
+            token_generator=token_gen,
+        )
+        app.state.list_agents_use_case = ListAgentsUseCaseImpl(repository=agent_repo)
+        app.state.update_agent_status_use_case = UpdateAgentStatusUseCaseImpl(
+            repository=agent_repo,
+            cache_repository=agent_cache_repo,
         )
 
         yield
@@ -72,6 +102,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(vault_router)
+    app.include_router(agent_router)
     return app
 
 
