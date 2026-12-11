@@ -1,0 +1,55 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from foreman_cp.core.config.settings import get_settings
+from foreman_cp.core.database.postgres import create_postgres_pool
+from foreman_cp.core.database.redis import create_redis_client
+from foreman_cp.features.health.data.repositories.health_repository_impl import (
+    HealthRepositoryImpl,
+)
+from foreman_cp.features.health.delivery.http.health_router import router as health_router
+from foreman_cp.features.health.domain.usecases.impl.check_system_health_usecase_impl import (
+    CheckSystemHealthUseCaseImpl,
+)
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        pg_pool = await create_postgres_pool(settings.database_url)
+        redis_client = create_redis_client(settings.redis_url)
+
+        health_repo = HealthRepositoryImpl(pg_pool=pg_pool, redis_client=redis_client)
+        app.state.check_health_use_case = CheckSystemHealthUseCaseImpl(
+            repository=health_repo,
+            region=settings.data_residency_region,
+        )
+
+        yield
+
+        await redis_client.aclose()
+        await pg_pool.close()
+
+    app = FastAPI(
+        title="Foreman Control Plane API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[f"http://localhost:{settings.dashboard_port}"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.include_router(health_router)
+    return app
+
+
+app = create_app()
