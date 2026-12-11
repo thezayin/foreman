@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from foreman_cp.core.config.settings import get_settings
 from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
+from foreman_cp.core.policy.impl.deterministic_rego_compiler import DeterministicRegoCompiler
 from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import AesGcmEnvelopeCipher
 from foreman_cp.core.security.impl.sha256_token_generator import Sha256AgentTokenGenerator
 from foreman_cp.features.agents.data.repositories.agent_repository_impl import (
@@ -32,6 +33,28 @@ from foreman_cp.features.health.delivery.http.health_router import router as hea
 from foreman_cp.features.health.domain.usecases.impl.check_system_health_usecase_impl import (
     CheckSystemHealthUseCaseImpl,
 )
+from foreman_cp.features.policies.data.repositories.opa_cli_rego_verifier_repository_impl import (
+    OpaCliRegoVerifierRepositoryImpl,
+)
+from foreman_cp.features.policies.data.repositories.policy_repository_impl import (
+    PolicyRepositoryImpl,
+)
+from foreman_cp.features.policies.data.repositories.redis_policy_cache_repository_impl import (
+    RedisPolicyCacheRepositoryImpl,
+)
+from foreman_cp.features.policies.delivery.http.policy_router import router as policy_router
+from foreman_cp.features.policies.domain.usecases.impl.create_and_compile_policy_usecase_impl import (
+    CreateAndCompilePolicyUseCaseImpl,
+)
+from foreman_cp.features.policies.domain.usecases.impl.list_policies_usecase_impl import (
+    ListPoliciesUseCaseImpl,
+)
+from foreman_cp.features.policies.domain.usecases.impl.publish_policy_version_usecase_impl import (
+    PublishPolicyVersionUseCaseImpl,
+)
+from foreman_cp.features.policies.domain.usecases.impl.simulate_policy_usecase_impl import (
+    SimulatePolicyUseCaseImpl,
+)
 from foreman_cp.features.vault.data.repositories.vault_repository_impl import (
     VaultRepositoryImpl,
 )
@@ -53,6 +76,7 @@ def create_app() -> FastAPI:
         redis_client = create_redis_client(settings.redis_url)
         cipher = AesGcmEnvelopeCipher(settings.local_vault_master_key)
         token_gen = Sha256AgentTokenGenerator()
+        policy_compiler = DeterministicRegoCompiler()
 
         health_repo = HealthRepositoryImpl(pg_pool=pg_pool, redis_client=redis_client)
         app.state.check_health_use_case = CheckSystemHealthUseCaseImpl(
@@ -81,6 +105,24 @@ def create_app() -> FastAPI:
             cache_repository=agent_cache_repo,
         )
 
+        policy_repo = PolicyRepositoryImpl(pg_pool=pg_pool)
+        policy_cache_repo = RedisPolicyCacheRepositoryImpl(redis_client=redis_client)
+        rego_verifier = OpaCliRegoVerifierRepositoryImpl()
+        app.state.create_policy_use_case = CreateAndCompilePolicyUseCaseImpl(
+            compiler=policy_compiler,
+            verifier=rego_verifier,
+            repository=policy_repo,
+        )
+        app.state.list_policies_use_case = ListPoliciesUseCaseImpl(repository=policy_repo)
+        app.state.publish_policy_use_case = PublishPolicyVersionUseCaseImpl(
+            repository=policy_repo,
+            cache_repository=policy_cache_repo,
+        )
+        app.state.simulate_policy_use_case = SimulatePolicyUseCaseImpl(
+            compiler=policy_compiler,
+            verifier=rego_verifier,
+        )
+
         yield
 
         await redis_client.aclose()
@@ -103,6 +145,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(vault_router)
     app.include_router(agent_router)
+    app.include_router(policy_router)
     return app
 
 

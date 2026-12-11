@@ -337,6 +337,220 @@
           }
         }
       }
+    },
+    "/v1/policies": {
+      "post": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Create Policy",
+        "operationId": "create_policy_v1_policies_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePolicyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "List Policies",
+        "operationId": "list_policies_v1_policies_get",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PolicyResponseDto"
+                  },
+                  "title": "Response List Policies V1 Policies Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/policies/{policy_id}/versions/{version_id}/publish": {
+      "post": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Publish Policy Version",
+        "operationId": "publish_policy_version_v1_policies__policy_id__versions__version_id__publish_post",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Policy Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/policies/simulate": {
+      "post": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Simulate Policy",
+        "operationId": "simulate_policy_v1_policies_simulate_post",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePolicyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicySimulationResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -576,6 +790,64 @@
         ],
         "title": "CreateCredentialRequestDto"
       },
+      "CreatePolicyRequestDto": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enforcement_mode": {
+            "type": "string",
+            "enum": [
+              "enforce",
+              "audit_only"
+            ],
+            "title": "Enforcement Mode",
+            "default": "enforce"
+          },
+          "english_prompt": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "English Prompt"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRuleClauseDto"
+            },
+            "type": "array",
+            "title": "Clauses"
+          },
+          "test_cases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Test Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "english_prompt"
+        ],
+        "title": "CreatePolicyRequestDto"
+      },
       "CreatedAgentResponseDto": {
         "properties": {
           "agent": {
@@ -722,6 +994,305 @@
           "checked_at"
         ],
         "title": "HealthResponseDto"
+      },
+      "PolicyResponseDto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "active_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version Id"
+          },
+          "enforcement_mode": {
+            "type": "string",
+            "enum": [
+              "enforce",
+              "audit_only"
+            ],
+            "title": "Enforcement Mode"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyVersionResponseDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "active_version_id",
+          "enforcement_mode",
+          "latest_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PolicyResponseDto"
+      },
+      "PolicyRuleClauseDto": {
+        "properties": {
+          "effect": {
+            "type": "string",
+            "enum": [
+              "HOLD",
+              "BLOCK"
+            ],
+            "title": "Effect"
+          },
+          "field_path": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Field Path"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "==",
+              "!=",
+              "contains"
+            ],
+            "title": "Operator"
+          },
+          "threshold_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Threshold Value"
+          },
+          "target_system": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target System"
+          },
+          "tool_contains": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Contains"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 240,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "effect",
+          "field_path",
+          "operator",
+          "threshold_value"
+        ],
+        "title": "PolicyRuleClauseDto"
+      },
+      "PolicySimulationResponseDto": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "HOLD",
+              "BLOCK"
+            ],
+            "title": "Decision"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "evaluated_input": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evaluated Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reasons",
+          "evaluated_input"
+        ],
+        "title": "PolicySimulationResponseDto"
+      },
+      "PolicyVersionResponseDto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "version_num": {
+            "type": "integer",
+            "title": "Version Num"
+          },
+          "english_prompt": {
+            "type": "string",
+            "title": "English Prompt"
+          },
+          "compiled_rego": {
+            "type": "string",
+            "title": "Compiled Rego"
+          },
+          "test_cases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Test Cases"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "policy_id",
+          "tenant_id",
+          "version_num",
+          "english_prompt",
+          "compiled_rego",
+          "test_cases",
+          "status",
+          "created_at"
+        ],
+        "title": "PolicyVersionResponseDto"
+      },
+      "SimulatePolicyRequestDto": {
+        "properties": {
+          "english_prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "English Prompt"
+          },
+          "compiled_rego": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compiled Rego"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRuleClauseDto"
+            },
+            "type": "array",
+            "title": "Clauses"
+          },
+          "sample_input": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Sample Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sample_input"
+        ],
+        "title": "SimulatePolicyRequestDto"
       },
       "UpdateAgentStatusRequestDto": {
         "properties": {
