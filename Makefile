@@ -3,7 +3,7 @@
 help:
 	@echo "Foreman Workspace Commands:"
 	@echo "  make dev         - Boot Postgres, Redis, Gateway, Control Plane, and Dashboard"
-	@echo "  make check       - Run Go, Python, and TypeScript static checks"
+	@echo "  make check       - Run Go, Python, and TypeScript static checks and unit tests"
 	@echo "  make openapi     - Export FastAPI OpenAPI schema to packages/contracts"
 	@echo "  make verify-env  - Verify local toolchain and Docker daemon"
 	@echo "  make up          - Start local Postgres and Redis containers"
@@ -48,7 +48,7 @@ redis-cli:
 
 check:
 	@echo "=== Checking Go Gateway ===" && cd apps/gateway && go vet ./... && go test ./...
-	@echo "=== Checking Python Control Plane ===" && cd apps/control-plane && uv run ruff check src scripts && uv run mypy src scripts
+	@echo "=== Checking Python Control Plane ===" && cd apps/control-plane && uv run ruff check src scripts tests && uv run mypy src scripts tests && uv run pytest -v
 	@echo "=== Checking Next.js Dashboard ===" && cd apps/dashboard && pnpm typecheck
 
 openapi:
