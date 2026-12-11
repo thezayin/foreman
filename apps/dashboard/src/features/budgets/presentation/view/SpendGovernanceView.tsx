@@ -29,17 +29,11 @@ export function SpendGovernanceView() {
 
   function onSaveBudget(agent: AgentBudgetSummaryEntity) {
     const rawDaily =
-      dailyDrafts[agent.agentId] !== undefined
-        ? dailyDrafts[agent.agentId]
-        : agent.dailyBudgetUsd !== null
-          ? String(agent.dailyBudgetUsd)
-          : "";
+      dailyDrafts[agent.agentId] ??
+      (agent.dailyBudgetUsd !== null ? String(agent.dailyBudgetUsd) : "");
     const rawMonthly =
-      monthlyDrafts[agent.agentId] !== undefined
-        ? monthlyDrafts[agent.agentId]
-        : agent.monthlyBudgetUsd !== null
-          ? String(agent.monthlyBudgetUsd)
-          : "";
+      monthlyDrafts[agent.agentId] ??
+      (agent.monthlyBudgetUsd !== null ? String(agent.monthlyBudgetUsd) : "");
 
     const parsedDaily = rawDaily.trim() === "" ? null : Number.parseFloat(rawDaily);
     const parsedMonthly = rawMonthly.trim() === "" ? null : Number.parseFloat(rawMonthly);
@@ -218,17 +212,11 @@ export function SpendGovernanceView() {
               <tbody className="divide-y divide-slate-800/80">
                 {overview.agents.map((agent) => {
                   const dailyInput =
-                    dailyDrafts[agent.agentId] !== undefined
-                      ? dailyDrafts[agent.agentId]
-                      : agent.dailyBudgetUsd !== null
-                        ? String(agent.dailyBudgetUsd)
-                        : "";
+                    dailyDrafts[agent.agentId] ??
+                    (agent.dailyBudgetUsd !== null ? String(agent.dailyBudgetUsd) : "");
                   const monthlyInput =
-                    monthlyDrafts[agent.agentId] !== undefined
-                      ? monthlyDrafts[agent.agentId]
-                      : agent.monthlyBudgetUsd !== null
-                        ? String(agent.monthlyBudgetUsd)
-                        : "";
+                    monthlyDrafts[agent.agentId] ??
+                    (agent.monthlyBudgetUsd !== null ? String(agent.monthlyBudgetUsd) : "");
                   const isSaving = state.savingAgentId === agent.agentId;
 
                   return (
