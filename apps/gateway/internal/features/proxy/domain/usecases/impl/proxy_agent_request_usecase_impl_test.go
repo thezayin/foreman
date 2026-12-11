@@ -8,6 +8,7 @@ import (
 	coreerrors "foreman/gateway/internal/core/errors"
 	"foreman/gateway/internal/core/result"
 	"foreman/gateway/internal/core/security"
+	budgetentities "foreman/gateway/internal/features/budgets/domain/entities"
 	policyentities "foreman/gateway/internal/features/policy_eval/domain/entities"
 	"foreman/gateway/internal/features/proxy/domain/entities"
 	"foreman/gateway/internal/features/proxy/domain/usecases/impl"
@@ -86,6 +87,20 @@ func (m *mockEvalPolicyUC) Execute(
 	return m.res
 }
 
+type mockCheckBudgetUC struct {
+	res result.Result[budgetentities.BudgetCheckResult]
+}
+
+func (m *mockCheckBudgetUC) Execute(
+	_ context.Context,
+	_ budgetentities.BudgetCheckInput,
+) result.Result[budgetentities.BudgetCheckResult] {
+	if m.res.IsSuccess || m.res.Err != nil {
+		return m.res
+	}
+	return result.Success(budgetentities.BudgetCheckResult{Allowed: true, EstimatedCostUSD: 0.002})
+}
+
 type mockSSRFGuard struct {
 	err error
 }
@@ -128,6 +143,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			&mockForwarderRepo{},
 			&mockResolveCredUC{},
 			&mockEvalPolicyUC{},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{Method: "POST", Path: "/v1/payouts"})
@@ -153,6 +169,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			forwarder,
 			credUC,
 			&mockEvalPolicyUC{},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -165,6 +182,44 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 		}
 		if credUC.called || forwarder.called {
 			t.Fatalf("expected no credential lookup or upstream forward for kill-switched agent")
+		}
+		if len(auditRepo.events) != 1 || auditRepo.events[0].Decision != "BLOCK" {
+			t.Fatalf("expected 1 BLOCK audit event, got %+v", auditRepo.events)
+		}
+	})
+
+	t.Run("blocks request when daily or monthly budget cap is exceeded", func(t *testing.T) {
+		auditRepo := &mockAuditRepo{}
+		forwarder := &mockForwarderRepo{}
+
+		uc := impl.NewProxyAgentRequestUseCaseImpl(
+			security.NewSha256TokenHasher(),
+			&mockSSRFGuard{},
+			&mockAuthRepo{res: result.Success(activeAgent)},
+			auditRepo,
+			&mockTicketRepo{},
+			forwarder,
+			&mockResolveCredUC{res: result.Success(decryptedCred)},
+			&mockEvalPolicyUC{},
+			&mockCheckBudgetUC{
+				res: result.Success(budgetentities.BudgetCheckResult{
+					Allowed:          false,
+					EstimatedCostUSD: 0.05,
+					BlockReason:      "Daily budget cap exceeded",
+				}),
+			},
+		)
+
+		got := uc.Execute(ctx, entities.ProxyRequestEntity{
+			BearerToken: "fm_agt_live_token",
+			Method:      "POST",
+			Path:        "/v1/payouts",
+		})
+		if got.IsSuccess || got.Err.Code != "BUDGET_EXCEEDED" {
+			t.Fatalf("expected BUDGET_EXCEEDED, got %+v", got)
+		}
+		if forwarder.called {
+			t.Fatalf("expected upstream forwarder not to be called when budget exceeded")
 		}
 		if len(auditRepo.events) != 1 || auditRepo.events[0].Decision != "BLOCK" {
 			t.Fatalf("expected 1 BLOCK audit event, got %+v", auditRepo.events)
@@ -190,6 +245,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 					MatchedPolicyID: &polID,
 				}),
 			},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -229,6 +285,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 					MatchedPolicyID: &polID,
 				}),
 			},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -267,6 +324,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			&mockEvalPolicyUC{
 				res: result.Success(policyentities.PolicyDecisionEntity{Decision: "ALLOW"}),
 			},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -282,7 +340,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 		}
 	})
 
-	t.Run("forwards request and logs ALLOW when policy and SSRF pass", func(t *testing.T) {
+	t.Run("forwards request and logs ALLOW when policy, budget, and SSRF pass", func(t *testing.T) {
 		auditRepo := &mockAuditRepo{}
 		forwarder := &mockForwarderRepo{
 			res: result.Success(entities.ProxyResponseEntity{
@@ -302,6 +360,7 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			&mockEvalPolicyUC{
 				res: result.Success(policyentities.PolicyDecisionEntity{Decision: "ALLOW"}),
 			},
+			&mockCheckBudgetUC{},
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{

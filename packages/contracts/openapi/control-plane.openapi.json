@@ -760,10 +760,212 @@
           }
         }
       }
+    },
+    "/v1/budgets/overview": {
+      "get": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Get Spend Overview",
+        "operationId": "get_spend_overview_v1_budgets_overview_get",
+        "parameters": [
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSpendOverviewResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/budgets/agents/{agent_id}": {
+      "patch": {
+        "tags": [
+          "budgets"
+        ],
+        "summary": "Update Agent Budget",
+        "operationId": "update_agent_budget_v1_budgets_agents__agent_id__patch",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Agent Id"
+            }
+          },
+          {
+            "name": "X-Tenant-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAgentBudgetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBudgetSummaryResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AgentBudgetSummaryResponseDto": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "agent_name": {
+            "type": "string",
+            "title": "Agent Name"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "daily_spent_usd": {
+            "type": "number",
+            "title": "Daily Spent Usd"
+          },
+          "daily_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Budget Usd"
+          },
+          "daily_utilization_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Utilization Pct"
+          },
+          "monthly_spent_usd": {
+            "type": "number",
+            "title": "Monthly Spent Usd"
+          },
+          "monthly_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Usd"
+          },
+          "monthly_utilization_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Utilization Pct"
+          },
+          "allowed_requests_count": {
+            "type": "integer",
+            "title": "Allowed Requests Count"
+          },
+          "blocked_requests_count": {
+            "type": "integer",
+            "title": "Blocked Requests Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "agent_name",
+          "team_name",
+          "status",
+          "daily_spent_usd",
+          "daily_budget_usd",
+          "daily_utilization_pct",
+          "monthly_spent_usd",
+          "monthly_budget_usd",
+          "monthly_utilization_pct",
+          "allowed_requests_count",
+          "blocked_requests_count"
+        ],
+        "title": "AgentBudgetSummaryResponseDto"
+      },
       "AgentResponseDto": {
         "properties": {
           "id": {
@@ -1690,6 +1892,83 @@
           "sample_input"
         ],
         "title": "SimulatePolicyRequestDto"
+      },
+      "TenantSpendOverviewResponseDto": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "total_daily_spent_usd": {
+            "type": "number",
+            "title": "Total Daily Spent Usd"
+          },
+          "total_monthly_spent_usd": {
+            "type": "number",
+            "title": "Total Monthly Spent Usd"
+          },
+          "total_daily_cap_usd": {
+            "type": "number",
+            "title": "Total Daily Cap Usd"
+          },
+          "total_monthly_cap_usd": {
+            "type": "number",
+            "title": "Total Monthly Cap Usd"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentBudgetSummaryResponseDto"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "total_daily_spent_usd",
+          "total_monthly_spent_usd",
+          "total_daily_cap_usd",
+          "total_monthly_cap_usd",
+          "agents"
+        ],
+        "title": "TenantSpendOverviewResponseDto"
+      },
+      "UpdateAgentBudgetRequestDto": {
+        "properties": {
+          "daily_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Budget Usd"
+          },
+          "monthly_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget Usd"
+          }
+        },
+        "type": "object",
+        "title": "UpdateAgentBudgetRequestDto"
       },
       "UpdateAgentStatusRequestDto": {
         "properties": {

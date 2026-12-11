@@ -16,6 +16,9 @@ import (
 	"foreman/gateway/internal/core/config"
 	"foreman/gateway/internal/core/database"
 	"foreman/gateway/internal/core/security"
+	budgetrepo "foreman/gateway/internal/features/budgets/data/repositories"
+	budgetsvc "foreman/gateway/internal/features/budgets/domain/services/impl"
+	budgetuc "foreman/gateway/internal/features/budgets/domain/usecases/impl"
 	healthrepo "foreman/gateway/internal/features/health/data/repositories"
 	healthhttp "foreman/gateway/internal/features/health/delivery/http"
 	healthuc "foreman/gateway/internal/features/health/domain/usecases/impl"
@@ -78,6 +81,10 @@ func main() {
 	vaultRepository := vaultrepo.NewVaultRepositoryImpl(pgPool, cipher)
 	resolveCredentialUseCase := vaultuc.NewResolveCredentialUseCaseImpl(vaultRepository)
 
+	budgetRepository := budgetrepo.NewBudgetRepositoryImpl(pgPool)
+	costEstimator := budgetsvc.NewDeterministicCostEstimatorImpl()
+	checkBudgetUseCase := budgetuc.NewCheckAgentBudgetUseCaseImpl(budgetRepository, costEstimator)
+
 	policyBundleRepo := policyrepo.NewPolicyBundleRepositoryImpl(pgPool, redisClient)
 	policyEngineRepo := policyrepo.NewOpaRegoEngineRepositoryImpl()
 	evalPolicyUseCase := policyuc.NewEvaluateRequestPolicyUseCaseImpl(policyBundleRepo, policyEngineRepo)
@@ -95,6 +102,7 @@ func main() {
 		forwarderRepo,
 		resolveCredentialUseCase,
 		evalPolicyUseCase,
+		checkBudgetUseCase,
 	)
 	proxyHandler := proxyhttp.NewProxyHandler(proxyUseCase)
 

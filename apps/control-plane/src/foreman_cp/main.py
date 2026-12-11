@@ -42,6 +42,16 @@ from foreman_cp.features.approvals.domain.usecases.impl.list_approval_tickets_us
 from foreman_cp.features.approvals.domain.usecases.impl.reject_approval_ticket_usecase_impl import (
     RejectApprovalTicketUseCaseImpl,
 )
+from foreman_cp.features.budgets.data.repositories.budget_repository_impl import (
+    BudgetRepositoryImpl,
+)
+from foreman_cp.features.budgets.delivery.http.budget_router import router as budget_router
+from foreman_cp.features.budgets.domain.usecases.impl.get_spend_overview_usecase_impl import (
+    GetSpendOverviewUseCaseImpl,
+)
+from foreman_cp.features.budgets.domain.usecases.impl.update_agent_budget_usecase_impl import (
+    UpdateAgentBudgetUseCaseImpl,
+)
 from foreman_cp.features.health.data.repositories.health_repository_impl import (
     HealthRepositoryImpl,
 )
@@ -130,7 +140,7 @@ def create_app() -> FastAPI:
             repository=policy_repo,
         )
         app.state.list_policies_use_case = ListPoliciesUseCaseImpl(repository=policy_repo)
-        app.state.publish_policy_use_case = PublishPolicyVersionUseCaseImpl(
+        app.state.publish_policy_version_use_case = PublishPolicyVersionUseCaseImpl(
             repository=policy_repo,
             cache_repository=policy_cache_repo,
         )
@@ -153,6 +163,14 @@ def create_app() -> FastAPI:
         )
         app.state.reject_ticket_use_case = RejectApprovalTicketUseCaseImpl(
             repository=approval_repo,
+        )
+
+        budget_repo = BudgetRepositoryImpl(pg_pool=pg_pool, redis_client=redis_client)
+        app.state.get_spend_overview_use_case = GetSpendOverviewUseCaseImpl(
+            repository=budget_repo,
+        )
+        app.state.update_agent_budget_use_case = UpdateAgentBudgetUseCaseImpl(
+            repository=budget_repo,
         )
 
         yield
@@ -179,6 +197,7 @@ def create_app() -> FastAPI:
     app.include_router(agent_router)
     app.include_router(policy_router)
     app.include_router(approval_router)
+    app.include_router(budget_router)
     return app
 
 

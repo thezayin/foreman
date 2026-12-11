@@ -66,6 +66,8 @@ func (h *ProxyHandler) HandleProxy(w http.ResponseWriter, r *http.Request) {
 			statusCode = http.StatusForbidden
 		case "POLICY_HOLD_REQUIRED":
 			statusCode = http.StatusAccepted
+		case "BUDGET_EXCEEDED":
+			statusCode = http.StatusTooManyRequests
 		}
 		h.writeError(w, statusCode, res.Err.Code, res.Err.Message)
 		return

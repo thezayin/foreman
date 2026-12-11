@@ -9,6 +9,9 @@ import (
 
 	"foreman/gateway/internal/core/result"
 	"foreman/gateway/internal/core/security"
+	budgetentities "foreman/gateway/internal/features/budgets/domain/entities"
+	budgeterrors "foreman/gateway/internal/features/budgets/domain/errors"
+	budgetuc "foreman/gateway/internal/features/budgets/domain/usecases"
 	policyentities "foreman/gateway/internal/features/policy_eval/domain/entities"
 	policyerrors "foreman/gateway/internal/features/policy_eval/domain/errors"
 	policyuc "foreman/gateway/internal/features/policy_eval/domain/usecases"
@@ -28,6 +31,7 @@ type ProxyAgentRequestUseCaseImpl struct {
 	forwarderRepo repositories.UpstreamForwarderRepository
 	resolveCredUC vaultuc.ResolveCredentialUseCase
 	evalPolicyUC  policyuc.EvaluateRequestPolicyUseCase
+	checkBudgetUC budgetuc.CheckAgentBudgetUseCase
 }
 
 func NewProxyAgentRequestUseCaseImpl(
@@ -39,6 +43,7 @@ func NewProxyAgentRequestUseCaseImpl(
 	forwarderRepo repositories.UpstreamForwarderRepository,
 	resolveCredUC vaultuc.ResolveCredentialUseCase,
 	evalPolicyUC policyuc.EvaluateRequestPolicyUseCase,
+	checkBudgetUC budgetuc.CheckAgentBudgetUseCase,
 ) usecases.ProxyAgentRequestUseCase {
 	return &ProxyAgentRequestUseCaseImpl{
 		tokenHasher:   tokenHasher,
@@ -49,6 +54,7 @@ func NewProxyAgentRequestUseCaseImpl(
 		forwarderRepo: forwarderRepo,
 		resolveCredUC: resolveCredUC,
 		evalPolicyUC:  evalPolicyUC,
+		checkBudgetUC: checkBudgetUC,
 	}
 }
 
@@ -127,6 +133,45 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 
 	cred := credRes.Value
 
+	budgetRes := u.checkBudgetUC.Execute(ctx, budgetentities.BudgetCheckInput{
+		TenantID:         agent.TenantID,
+		AgentID:          agent.ID,
+		Provider:         cred.Provider,
+		ToolName:         toolName,
+		Path:             req.Path,
+		RawBody:          req.Body,
+		DailyBudgetUSD:   agent.DailyBudgetUSD,
+		MonthlyBudgetUSD: agent.MonthlyBudgetUSD,
+	})
+	if !budgetRes.IsSuccess {
+		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
+			TenantID:     agent.TenantID,
+			AgentID:      agent.ID,
+			TargetSystem: cred.Provider,
+			ToolName:     toolName,
+			Decision:     "BLOCK",
+			Reason:       "Budget ledger error: " + budgetRes.Err.Message,
+			PayloadJSON:  string(metaPayload),
+		})
+		return result.Failure[entities.ProxyResponseEntity](budgetRes.Err)
+	}
+
+	budgetCheck := budgetRes.Value
+	if !budgetCheck.Allowed {
+		budgetErr := budgeterrors.NewBudgetExceededError(budgetCheck.BlockReason)
+		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
+			TenantID:         agent.TenantID,
+			AgentID:          agent.ID,
+			TargetSystem:     cred.Provider,
+			ToolName:         toolName,
+			Decision:         "BLOCK",
+			Reason:           budgetCheck.BlockReason,
+			EstimatedCostUSD: budgetCheck.EstimatedCostUSD,
+			PayloadJSON:      string(metaPayload),
+		})
+		return result.Failure[entities.ProxyResponseEntity](budgetErr)
+	}
+
 	policyRes := u.evalPolicyUC.Execute(ctx, policyentities.PolicyEvaluationInput{
 		TenantID:     agent.TenantID,
 		AgentID:      agent.ID,
@@ -155,14 +200,15 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 	if decision.Decision == "BLOCK" {
 		blockErr := policyerrors.NewPolicyBlockedError(decision.Reasons)
 		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
-			TenantID:     agent.TenantID,
-			AgentID:      agent.ID,
-			PolicyID:     decision.MatchedPolicyID,
-			TargetSystem: cred.Provider,
-			ToolName:     toolName,
-			Decision:     "BLOCK",
-			Reason:       blockErr.Message,
-			PayloadJSON:  string(metaPayload),
+			TenantID:         agent.TenantID,
+			AgentID:          agent.ID,
+			PolicyID:         decision.MatchedPolicyID,
+			TargetSystem:     cred.Provider,
+			ToolName:         toolName,
+			Decision:         "BLOCK",
+			Reason:           blockErr.Message,
+			EstimatedCostUSD: budgetCheck.EstimatedCostUSD,
+			PayloadJSON:      string(metaPayload),
 		})
 		return result.Failure[entities.ProxyResponseEntity](blockErr)
 	}
@@ -173,12 +219,13 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			idemKey = uuid.NewString()
 		}
 		summaryBytes, _ := json.Marshal(map[string]any{
-			"agent_name": agent.Name,
-			"team_name":  agent.TeamName,
-			"method":     req.Method,
-			"path":       req.Path,
-			"tool_name":  toolName,
-			"reasons":    decision.Reasons,
+			"agent_name":         agent.Name,
+			"team_name":          agent.TeamName,
+			"method":             req.Method,
+			"path":               req.Path,
+			"tool_name":          toolName,
+			"estimated_cost_usd": budgetCheck.EstimatedCostUSD,
+			"reasons":            decision.Reasons,
 		})
 
 		ticketRes := u.ticketRepo.CreatePendingTicket(ctx, entities.CreateApprovalTicketInput{
@@ -201,14 +248,15 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 
 		holdErr := policyerrors.NewPolicyHoldRequiredError(ticketRes.Value, decision.Reasons)
 		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
-			TenantID:     agent.TenantID,
-			AgentID:      agent.ID,
-			PolicyID:     decision.MatchedPolicyID,
-			TargetSystem: cred.Provider,
-			ToolName:     toolName,
-			Decision:     "HOLD",
-			Reason:       holdErr.Message,
-			PayloadJSON:  string(metaPayload),
+			TenantID:         agent.TenantID,
+			AgentID:          agent.ID,
+			PolicyID:         decision.MatchedPolicyID,
+			TargetSystem:     cred.Provider,
+			ToolName:         toolName,
+			Decision:         "HOLD",
+			Reason:           holdErr.Message,
+			EstimatedCostUSD: budgetCheck.EstimatedCostUSD,
+			PayloadJSON:      string(metaPayload),
 		})
 		return result.Failure[entities.ProxyResponseEntity](holdErr)
 	}
@@ -242,19 +290,20 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 		return forwardRes
 	}
 
-	allowReason := "Passed identity check, OPA policy check, and credential injection"
+	allowReason := "Passed identity, budget, OPA policy, and credential injection"
 	if len(decision.Reasons) > 0 {
 		allowReason += " (" + strings.Join(decision.Reasons, "; ") + ")"
 	}
 
 	_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
-		TenantID:     agent.TenantID,
-		AgentID:      agent.ID,
-		TargetSystem: cred.Provider,
-		ToolName:     toolName,
-		Decision:     "ALLOW",
-		Reason:       allowReason,
-		PayloadJSON:  string(metaPayload),
+		TenantID:         agent.TenantID,
+		AgentID:          agent.ID,
+		TargetSystem:     cred.Provider,
+		ToolName:         toolName,
+		Decision:         "ALLOW",
+		Reason:           allowReason,
+		EstimatedCostUSD: budgetCheck.EstimatedCostUSD,
+		PayloadJSON:      string(metaPayload),
 	})
 
 	return forwardRes
