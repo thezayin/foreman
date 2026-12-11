@@ -42,6 +42,22 @@ from foreman_cp.features.approvals.domain.usecases.impl.list_approval_tickets_us
 from foreman_cp.features.approvals.domain.usecases.impl.reject_approval_ticket_usecase_impl import (
     RejectApprovalTicketUseCaseImpl,
 )
+from foreman_cp.features.audit.data.repositories.audit_repository_impl import (
+    AuditRepositoryImpl,
+)
+from foreman_cp.features.audit.delivery.http.audit_router import router as audit_router
+from foreman_cp.features.audit.domain.services.impl.sha256_audit_chain_verifier_impl import (
+    Sha256AuditChainVerifierImpl,
+)
+from foreman_cp.features.audit.domain.usecases.impl.build_audit_report_usecase_impl import (
+    BuildAuditReportUseCaseImpl,
+)
+from foreman_cp.features.audit.domain.usecases.impl.list_audit_events_usecase_impl import (
+    ListAuditEventsUseCaseImpl,
+)
+from foreman_cp.features.audit.domain.usecases.impl.verify_audit_chain_usecase_impl import (
+    VerifyAuditChainUseCaseImpl,
+)
 from foreman_cp.features.budgets.data.repositories.budget_repository_impl import (
     BudgetRepositoryImpl,
 )
@@ -173,6 +189,20 @@ def create_app() -> FastAPI:
             repository=budget_repo,
         )
 
+        audit_repo = AuditRepositoryImpl(pg_pool=pg_pool)
+        audit_verifier = Sha256AuditChainVerifierImpl()
+        app.state.list_audit_events_use_case = ListAuditEventsUseCaseImpl(
+            repository=audit_repo,
+        )
+        app.state.verify_audit_chain_use_case = VerifyAuditChainUseCaseImpl(
+            repository=audit_repo,
+            verifier=audit_verifier,
+        )
+        app.state.build_audit_report_use_case = BuildAuditReportUseCaseImpl(
+            repository=audit_repo,
+            verifier=audit_verifier,
+        )
+
         yield
 
         await redis_client.aclose()
@@ -198,6 +228,7 @@ def create_app() -> FastAPI:
     app.include_router(policy_router)
     app.include_router(approval_router)
     app.include_router(budget_router)
+    app.include_router(audit_router)
     return app
 
 
