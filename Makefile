@@ -1,4 +1,4 @@
-.PHONY: help verify-env up down ps logs psql psql-admin redis-cli
+.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli
 
 help:
 	@echo "Foreman Workspace Commands:"
@@ -7,6 +7,7 @@ help:
 	@echo "  make down        - Stop local containers"
 	@echo "  make ps          - Show running container status"
 	@echo "  make logs        - Tail container logs"
+	@echo "  make migrate     - Apply SQL schema migrations as admin"
 	@echo "  make psql        - Open PostgreSQL shell as runtime app role"
 	@echo "  make psql-admin  - Open PostgreSQL shell as admin migration role"
 	@echo "  make redis-cli   - Open interactive Redis CLI"
@@ -29,6 +30,9 @@ ps:
 
 logs:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env logs -f
+
+migrate:
+	@docker compose -f infra/local/docker-compose.yml --env-file .env exec -T postgres psql -v ON_ERROR_STOP=1 -U foreman_admin -d foreman < infra/migrations/001_init_schema.sql
 
 psql:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env exec postgres psql -U foreman_app -d foreman
