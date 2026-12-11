@@ -185,9 +185,13 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			TenantID:          agent.TenantID,
 			AgentID:           agent.ID,
 			PolicyID:          decision.MatchedPolicyID,
+			CredentialID:      cred.CredentialID,
 			IdempotencyKey:    idemKey,
 			TargetSystem:      cred.Provider,
 			ToolName:          toolName,
+			HTTPMethod:        req.Method,
+			RequestPath:       req.Path,
+			RawQuery:          req.RawQuery,
 			RawRequestPayload: string(req.Body),
 			SummaryJSON:       string(summaryBytes),
 		})

@@ -32,3 +32,31 @@ class AesGcmEnvelopeCipher(EnvelopeCipher):
             iv=secret_iv,
             key_version=self._key_version,
         )
+
+    def decrypt(
+        self,
+        tenant_id: UUID,
+        encrypted_secret: bytes,
+        wrapped_dek: bytes,
+        iv: bytes,
+    ) -> str:
+        if len(wrapped_dek) < 28:
+            raise ValueError("Wrapped DEK payload is too short")
+
+        aad = str(tenant_id).encode("utf-8")
+        dek_nonce = wrapped_dek[:12]
+        dek_ciphertext = wrapped_dek[12:]
+
+        dek = self._master_aes.decrypt(dek_nonce, dek_ciphertext, aad)
+        dek_aes = AESGCM(dek)
+        plaintext_bytes = dek_aes.decrypt(iv, encrypted_secret, aad)
+        return plaintext_bytes.decode("utf-8")
+
+    def decrypt_packed_blob(self, tenant_id: UUID, packed_blob: bytes) -> str:
+        # Layout produced by Go gateway: 12-byte secret IV + 60-byte wrapped DEK + ciphertext
+        if len(packed_blob) < 73:
+            raise ValueError("Packed envelope blob is too short")
+        secret_iv = packed_blob[:12]
+        wrapped_dek = packed_blob[12:72]
+        encrypted_secret = packed_blob[72:]
+        return self.decrypt(tenant_id, encrypted_secret, wrapped_dek, secret_iv)

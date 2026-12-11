@@ -64,17 +64,27 @@ func (r *ApprovalTicketRepositoryImpl) CreatePendingTicket(
 		summary = "{}"
 	}
 
+	method := ticket.HTTPMethod
+	if method == "" {
+		method = "POST"
+	}
+
+	reqPath := ticket.RequestPath
+	if reqPath == "" {
+		reqPath = "/"
+	}
+
 	var ticketID string
 	err = tx.QueryRow(ctx, `
 		INSERT INTO approval_tickets (
-			tenant_id, agent_id, policy_id, idempotency_key,
-			target_system, tool_name, request_payload_enc,
-			request_summary_json, status, expires_at
+			tenant_id, agent_id, policy_id, credential_id, idempotency_key,
+			target_system, tool_name, http_method, request_path, raw_query,
+			request_payload_enc, request_summary_json, status, expires_at
 		)
 		VALUES (
-			$1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4,
-			$5, $6, $7,
-			$8::jsonb, 'pending', now() + interval '1 hour'
+			$1::uuid, $2::uuid, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5,
+			$6, $7, $8, $9, $10,
+			$11, $12::jsonb, 'pending', now() + interval '1 hour'
 		)
 		ON CONFLICT (tenant_id, idempotency_key)
 		DO UPDATE SET request_summary_json = EXCLUDED.request_summary_json
@@ -83,9 +93,13 @@ func (r *ApprovalTicketRepositoryImpl) CreatePendingTicket(
 		ticket.TenantID,
 		ticket.AgentID,
 		derefString(ticket.PolicyID),
+		ticket.CredentialID,
 		ticket.IdempotencyKey,
 		ticket.TargetSystem,
 		ticket.ToolName,
+		method,
+		reqPath,
+		ticket.RawQuery,
 		envelopeBlob,
 		summary,
 	).Scan(&ticketID)

@@ -26,6 +26,22 @@ from foreman_cp.features.agents.domain.usecases.impl.register_agent_usecase_impl
 from foreman_cp.features.agents.domain.usecases.impl.update_agent_status_usecase_impl import (
     UpdateAgentStatusUseCaseImpl,
 )
+from foreman_cp.features.approvals.data.repositories.approval_repository_impl import (
+    ApprovalRepositoryImpl,
+)
+from foreman_cp.features.approvals.data.repositories.httpx_replay_forwarder_repository_impl import (
+    HttpxReplayForwarderRepositoryImpl,
+)
+from foreman_cp.features.approvals.delivery.http.approval_router import router as approval_router
+from foreman_cp.features.approvals.domain.usecases.impl.approve_approval_ticket_usecase_impl import (
+    ApproveApprovalTicketUseCaseImpl,
+)
+from foreman_cp.features.approvals.domain.usecases.impl.list_approval_tickets_usecase_impl import (
+    ListApprovalTicketsUseCaseImpl,
+)
+from foreman_cp.features.approvals.domain.usecases.impl.reject_approval_ticket_usecase_impl import (
+    RejectApprovalTicketUseCaseImpl,
+)
 from foreman_cp.features.health.data.repositories.health_repository_impl import (
     HealthRepositoryImpl,
 )
@@ -123,6 +139,22 @@ def create_app() -> FastAPI:
             verifier=rego_verifier,
         )
 
+        replay_forwarder = HttpxReplayForwarderRepositoryImpl()
+        approval_repo = ApprovalRepositoryImpl(
+            pg_pool=pg_pool,
+            cipher=cipher,
+            forwarder=replay_forwarder,
+        )
+        app.state.list_approvals_use_case = ListApprovalTicketsUseCaseImpl(
+            repository=approval_repo,
+        )
+        app.state.approve_ticket_use_case = ApproveApprovalTicketUseCaseImpl(
+            repository=approval_repo,
+        )
+        app.state.reject_ticket_use_case = RejectApprovalTicketUseCaseImpl(
+            repository=approval_repo,
+        )
+
         yield
 
         await redis_client.aclose()
@@ -146,6 +178,7 @@ def create_app() -> FastAPI:
     app.include_router(vault_router)
     app.include_router(agent_router)
     app.include_router(policy_router)
+    app.include_router(approval_router)
     return app
 
 
