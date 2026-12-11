@@ -5,8 +5,13 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"foreman/gateway/internal/core/result"
 	"foreman/gateway/internal/core/security"
+	policyentities "foreman/gateway/internal/features/policy_eval/domain/entities"
+	policyerrors "foreman/gateway/internal/features/policy_eval/domain/errors"
+	policyuc "foreman/gateway/internal/features/policy_eval/domain/usecases"
 	"foreman/gateway/internal/features/proxy/domain/entities"
 	proxyerrors "foreman/gateway/internal/features/proxy/domain/errors"
 	"foreman/gateway/internal/features/proxy/domain/repositories"
@@ -15,12 +20,14 @@ import (
 )
 
 type ProxyAgentRequestUseCaseImpl struct {
-	tokenHasher      security.TokenHasher
-	ssrfGuard        security.SSRFGuard
-	authRepo         repositories.AgentAuthRepository
-	auditRepo        repositories.AuditLogRepository
-	forwarderRepo    repositories.UpstreamForwarderRepository
-	resolveCredUC    vaultuc.ResolveCredentialUseCase
+	tokenHasher   security.TokenHasher
+	ssrfGuard     security.SSRFGuard
+	authRepo      repositories.AgentAuthRepository
+	auditRepo     repositories.AuditLogRepository
+	ticketRepo    repositories.ApprovalTicketRepository
+	forwarderRepo repositories.UpstreamForwarderRepository
+	resolveCredUC vaultuc.ResolveCredentialUseCase
+	evalPolicyUC  policyuc.EvaluateRequestPolicyUseCase
 }
 
 func NewProxyAgentRequestUseCaseImpl(
@@ -28,16 +35,20 @@ func NewProxyAgentRequestUseCaseImpl(
 	ssrfGuard security.SSRFGuard,
 	authRepo repositories.AgentAuthRepository,
 	auditRepo repositories.AuditLogRepository,
+	ticketRepo repositories.ApprovalTicketRepository,
 	forwarderRepo repositories.UpstreamForwarderRepository,
 	resolveCredUC vaultuc.ResolveCredentialUseCase,
+	evalPolicyUC policyuc.EvaluateRequestPolicyUseCase,
 ) usecases.ProxyAgentRequestUseCase {
 	return &ProxyAgentRequestUseCaseImpl{
 		tokenHasher:   tokenHasher,
 		ssrfGuard:     ssrfGuard,
 		authRepo:      authRepo,
 		auditRepo:     auditRepo,
+		ticketRepo:    ticketRepo,
 		forwarderRepo: forwarderRepo,
 		resolveCredUC: resolveCredUC,
+		evalPolicyUC:  evalPolicyUC,
 	}
 }
 
@@ -59,9 +70,12 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 	}
 
 	agent := agentRes.Value
-	metaPayload, _ := json.Marshal(map[string]string{
+	toolName, parsedPayload := policyentities.ExtractToolAndPayload(req.Path, req.Body)
+
+	metaPayload, _ := json.Marshal(map[string]any{
 		"method":     req.Method,
 		"path":       req.Path,
+		"tool_name":  toolName,
 		"agent_name": agent.Name,
 		"team":       agent.TeamName,
 	})
@@ -72,7 +86,7 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			TenantID:     agent.TenantID,
 			AgentID:      agent.ID,
 			TargetSystem: "gateway",
-			ToolName:     req.Path,
+			ToolName:     toolName,
 			Decision:     "BLOCK",
 			Reason:       reason,
 			PayloadJSON:  string(metaPayload),
@@ -87,7 +101,7 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			TenantID:     agent.TenantID,
 			AgentID:      agent.ID,
 			TargetSystem: "vault",
-			ToolName:     req.Path,
+			ToolName:     toolName,
 			Decision:     "BLOCK",
 			Reason:       "Blocked: agent has no bound upstream credential",
 			PayloadJSON:  string(metaPayload),
@@ -103,7 +117,7 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			TenantID:     agent.TenantID,
 			AgentID:      agent.ID,
 			TargetSystem: "vault",
-			ToolName:     req.Path,
+			ToolName:     toolName,
 			Decision:     "BLOCK",
 			Reason:       "Blocked: failed to resolve vaulted credential",
 			PayloadJSON:  string(metaPayload),
@@ -112,12 +126,95 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 	}
 
 	cred := credRes.Value
+
+	policyRes := u.evalPolicyUC.Execute(ctx, policyentities.PolicyEvaluationInput{
+		TenantID:     agent.TenantID,
+		AgentID:      agent.ID,
+		AgentName:    agent.Name,
+		TeamName:     agent.TeamName,
+		TargetSystem: cred.Provider,
+		ToolName:     toolName,
+		Method:       req.Method,
+		Path:         req.Path,
+		Payload:      parsedPayload,
+	})
+	if !policyRes.IsSuccess {
+		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
+			TenantID:     agent.TenantID,
+			AgentID:      agent.ID,
+			TargetSystem: cred.Provider,
+			ToolName:     toolName,
+			Decision:     "BLOCK",
+			Reason:       "Policy engine error: " + policyRes.Err.Message,
+			PayloadJSON:  string(metaPayload),
+		})
+		return result.Failure[entities.ProxyResponseEntity](policyRes.Err)
+	}
+
+	decision := policyRes.Value
+	if decision.Decision == "BLOCK" {
+		blockErr := policyerrors.NewPolicyBlockedError(decision.Reasons)
+		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
+			TenantID:     agent.TenantID,
+			AgentID:      agent.ID,
+			PolicyID:     decision.MatchedPolicyID,
+			TargetSystem: cred.Provider,
+			ToolName:     toolName,
+			Decision:     "BLOCK",
+			Reason:       blockErr.Message,
+			PayloadJSON:  string(metaPayload),
+		})
+		return result.Failure[entities.ProxyResponseEntity](blockErr)
+	}
+
+	if decision.Decision == "HOLD" {
+		idemKey := strings.TrimSpace(req.IdempotencyKey)
+		if idemKey == "" {
+			idemKey = uuid.NewString()
+		}
+		summaryBytes, _ := json.Marshal(map[string]any{
+			"agent_name": agent.Name,
+			"team_name":  agent.TeamName,
+			"method":     req.Method,
+			"path":       req.Path,
+			"tool_name":  toolName,
+			"reasons":    decision.Reasons,
+		})
+
+		ticketRes := u.ticketRepo.CreatePendingTicket(ctx, entities.CreateApprovalTicketInput{
+			TenantID:          agent.TenantID,
+			AgentID:           agent.ID,
+			PolicyID:          decision.MatchedPolicyID,
+			IdempotencyKey:    idemKey,
+			TargetSystem:      cred.Provider,
+			ToolName:          toolName,
+			RawRequestPayload: string(req.Body),
+			SummaryJSON:       string(summaryBytes),
+		})
+		if !ticketRes.IsSuccess {
+			return result.Failure[entities.ProxyResponseEntity](ticketRes.Err)
+		}
+
+		holdErr := policyerrors.NewPolicyHoldRequiredError(ticketRes.Value, decision.Reasons)
+		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
+			TenantID:     agent.TenantID,
+			AgentID:      agent.ID,
+			PolicyID:     decision.MatchedPolicyID,
+			TargetSystem: cred.Provider,
+			ToolName:     toolName,
+			Decision:     "HOLD",
+			Reason:       holdErr.Message,
+			PayloadJSON:  string(metaPayload),
+		})
+		return result.Failure[entities.ProxyResponseEntity](holdErr)
+	}
+
 	if err := u.ssrfGuard.ValidateTargetURL(cred.UpstreamBaseURL); err != nil {
 		_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
 			TenantID:     agent.TenantID,
 			AgentID:      agent.ID,
 			TargetSystem: cred.Provider,
-			ToolName:     req.Path,
+			ToolName:     toolName,
 			Decision:     "BLOCK",
 			Reason:       "Blocked by SSRF guard: " + err.Error(),
 			PayloadJSON:  string(metaPayload),
@@ -133,7 +230,7 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			TenantID:     agent.TenantID,
 			AgentID:      agent.ID,
 			TargetSystem: cred.Provider,
-			ToolName:     req.Path,
+			ToolName:     toolName,
 			Decision:     "BLOCK",
 			Reason:       "Upstream forward error: " + forwardRes.Err.Message,
 			PayloadJSON:  string(metaPayload),
@@ -141,13 +238,18 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 		return forwardRes
 	}
 
+	allowReason := "Passed identity check, OPA policy check, and credential injection"
+	if len(decision.Reasons) > 0 {
+		allowReason += " (" + strings.Join(decision.Reasons, "; ") + ")"
+	}
+
 	_ = u.auditRepo.RecordEvent(ctx, entities.AuditRecordEntity{
 		TenantID:     agent.TenantID,
 		AgentID:      agent.ID,
 		TargetSystem: cred.Provider,
-		ToolName:     req.Path,
+		ToolName:     toolName,
 		Decision:     "ALLOW",
-		Reason:       "Passed identity check and credential injection",
+		Reason:       allowReason,
 		PayloadJSON:  string(metaPayload),
 	})
 

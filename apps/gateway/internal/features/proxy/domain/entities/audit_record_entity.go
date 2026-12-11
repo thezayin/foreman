@@ -3,6 +3,7 @@ package entities
 type AuditRecordEntity struct {
 	TenantID         string
 	AgentID          string
+	PolicyID         *string
 	TargetSystem     string
 	ToolName         string
 	Decision         string

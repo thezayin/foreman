@@ -19,6 +19,8 @@ import (
 	healthrepo "foreman/gateway/internal/features/health/data/repositories"
 	healthhttp "foreman/gateway/internal/features/health/delivery/http"
 	healthuc "foreman/gateway/internal/features/health/domain/usecases/impl"
+	policyrepo "foreman/gateway/internal/features/policy_eval/data/repositories"
+	policyuc "foreman/gateway/internal/features/policy_eval/domain/usecases/impl"
 	proxyrepo "foreman/gateway/internal/features/proxy/data/repositories"
 	proxyhttp "foreman/gateway/internal/features/proxy/delivery/http"
 	proxyuc "foreman/gateway/internal/features/proxy/domain/usecases/impl"
@@ -30,7 +32,7 @@ func localCORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Tenant-ID")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Tenant-ID, X-Idempotency-Key")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -76,16 +78,23 @@ func main() {
 	vaultRepository := vaultrepo.NewVaultRepositoryImpl(pgPool, cipher)
 	resolveCredentialUseCase := vaultuc.NewResolveCredentialUseCaseImpl(vaultRepository)
 
+	policyBundleRepo := policyrepo.NewPolicyBundleRepositoryImpl(pgPool, redisClient)
+	policyEngineRepo := policyrepo.NewOpaRegoEngineRepositoryImpl()
+	evalPolicyUseCase := policyuc.NewEvaluateRequestPolicyUseCaseImpl(policyBundleRepo, policyEngineRepo)
+
 	agentAuthRepo := proxyrepo.NewAgentAuthRepositoryImpl(pgPool, redisClient)
 	auditLogRepo := proxyrepo.NewAuditLogRepositoryImpl(pgPool)
+	ticketRepo := proxyrepo.NewApprovalTicketRepositoryImpl(pgPool, cipher)
 	forwarderRepo := proxyrepo.NewHttpUpstreamForwarderRepositoryImpl()
 	proxyUseCase := proxyuc.NewProxyAgentRequestUseCaseImpl(
 		tokenHasher,
 		ssrfGuard,
 		agentAuthRepo,
 		auditLogRepo,
+		ticketRepo,
 		forwarderRepo,
 		resolveCredentialUseCase,
+		evalPolicyUseCase,
 	)
 	proxyHandler := proxyhttp.NewProxyHandler(proxyUseCase)
 

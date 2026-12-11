@@ -1,5 +1,6 @@
 import json
 import re
+from typing import Literal
 
 from foreman_cp.core.policy.policy_compiler import PolicyCompiler
 from foreman_cp.core.result.result import Failure, Result, Success
@@ -97,7 +98,7 @@ class DeterministicRegoCompiler(PolicyCompiler):
             field_expr = self._build_field_expr(clause.field_path)
             if clause.operator == "contains":
                 val_literal = json.dumps(str(clause.threshold_value).lower())
-                lines.append(f"\tcontains(lower(sprintf(\"%v\", [{field_expr}])), {val_literal})")
+                lines.append(f'\tcontains(lower(sprintf("%v", [{field_expr}])), {val_literal})')
             elif isinstance(clause.threshold_value, (int, float)):
                 lines.append(f"\tto_number({field_expr}) {clause.operator} {clause.threshold_value}")
             else:
@@ -123,7 +124,7 @@ class DeterministicRegoCompiler(PolicyCompiler):
             amount_match = AMOUNT_PATTERN.search(clean_seg)
             if amount_match:
                 effect_raw = amount_match.group(1).upper()
-                effect = "BLOCK" if effect_raw == "BLOCK" else "HOLD"
+                effect: Literal["HOLD", "BLOCK"] = "BLOCK" if effect_raw == "BLOCK" else "HOLD"
                 threshold = float(amount_match.group(2))
                 seg_sys_match = SYSTEM_PATTERN.search(clean_seg)
                 seg_sys = seg_sys_match.group(1).lower() if seg_sys_match else detected_system
@@ -142,18 +143,18 @@ class DeterministicRegoCompiler(PolicyCompiler):
             kw_match = KEYWORD_BLOCK_PATTERN.search(clean_seg)
             if kw_match:
                 effect_raw = kw_match.group(1).upper()
-                effect = "BLOCK" if effect_raw == "BLOCK" else "HOLD"
+                kw_effect: Literal["HOLD", "BLOCK"] = "BLOCK" if effect_raw == "BLOCK" else "HOLD"
                 action_kw = kw_match.group(2).lower()
                 seg_sys_match = SYSTEM_PATTERN.search(clean_seg)
                 seg_sys = seg_sys_match.group(1).lower() if seg_sys_match else detected_system
                 extracted.append(
                     PolicyRuleClause(
-                        effect=effect,
+                        effect=kw_effect,
                         field_path="tool_name",
                         operator="contains",
                         threshold_value=action_kw,
                         target_system=seg_sys,
-                        reason=f"{effect} rule triggered: tool matches '{action_kw}'",
+                        reason=f"{kw_effect} rule triggered: tool matches '{action_kw}'",
                     )
                 )
 

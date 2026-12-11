@@ -48,12 +48,13 @@ func (h *ProxyHandler) HandleProxy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res := h.proxyUseCase.Execute(r.Context(), entities.ProxyRequestEntity{
-		BearerToken: bearerToken,
-		Method:      r.Method,
-		Path:        r.URL.Path,
-		RawQuery:    r.URL.RawQuery,
-		Headers:     headers,
-		Body:        bodyBytes,
+		BearerToken:    bearerToken,
+		IdempotencyKey: r.Header.Get("X-Idempotency-Key"),
+		Method:         r.Method,
+		Path:           r.URL.Path,
+		RawQuery:       r.URL.RawQuery,
+		Headers:        headers,
+		Body:           bodyBytes,
 	})
 
 	if !res.IsSuccess {
@@ -61,8 +62,10 @@ func (h *ProxyHandler) HandleProxy(w http.ResponseWriter, r *http.Request) {
 		switch res.Err.Code {
 		case "UNAUTHORIZED_AGENT":
 			statusCode = http.StatusUnauthorized
-		case "AGENT_BLOCKED", "MISSING_CREDENTIAL_BINDING":
+		case "AGENT_BLOCKED", "MISSING_CREDENTIAL_BINDING", "POLICY_VIOLATION":
 			statusCode = http.StatusForbidden
+		case "POLICY_HOLD_REQUIRED":
+			statusCode = http.StatusAccepted
 		}
 		h.writeError(w, statusCode, res.Err.Code, res.Err.Message)
 		return

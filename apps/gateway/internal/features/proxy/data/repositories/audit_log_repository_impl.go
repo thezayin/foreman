@@ -36,15 +36,21 @@ func (r *AuditLogRepositoryImpl) RecordEvent(
 		payload = "{}"
 	}
 
+	policyIDVal := ""
+	if record.PolicyID != nil {
+		policyIDVal = *record.PolicyID
+	}
+
 	_, err = tx.Exec(ctx, `
 		INSERT INTO audit_events (
-			tenant_id, agent_id, target_system, tool_name,
+			tenant_id, agent_id, policy_id, target_system, tool_name,
 			decision, reason, estimated_cost_usd, payload_json
 		)
-		VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8::jsonb)
+		VALUES ($1::uuid, $2::uuid, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8, $9::jsonb)
 	`,
 		record.TenantID,
 		record.AgentID,
+		policyIDVal,
 		record.TargetSystem,
 		record.ToolName,
 		record.Decision,
