@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 
 import { useSystemHealthViewModel } from "@/features/health/presentation/viewmodel/useSystemHealthViewModel";
 
-const PLANNED_SCREENS = [
-  { label: "1. Agent Inventory & Kill Switch", href: "/agents", ready: true },
-  { label: "2. Plain-English Policy Studio", href: "/policies", ready: true },
-  { label: "3. Human Approvals Queue", href: "/approvals", ready: true },
-  { label: "4. Spend & Budget Governance", href: "#", ready: false },
-  { label: "5. One-Click Audit Reports", href: "#", ready: false },
+const CUSTOMER_SCREENS = [
+  { label: "1. Agent Inventory & Kill Switch", href: "/agents" },
+  { label: "2. Plain-English Policy Studio", href: "/policies" },
+  { label: "3. Human Approvals Queue", href: "/approvals" },
+  { label: "4. Spend & Budget Governance", href: "/budgets" },
+  { label: "5. One-Click Audit Reports", href: "/audit" },
 ] as const;
 
 export function SystemHealthView() {
@@ -36,41 +36,53 @@ export function SystemHealthView() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            Sprint 3 · Human Approvals &amp; OPA Control Plane Active
+            All 5 Customer Screens Live · Control &amp; Data Plane Active
           </span>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
             Foreman Governance Console
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Vendor-neutral policy enforcement, credential brokering, and tamper-evident audit
-            trail for AI agents.
+            Vendor-neutral policy enforcement, credential brokering, budget caps, and
+            tamper-evident audit trail for AI agents.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/agents"
-            className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
           >
-            Agents &amp; Vault
+            Agents
           </Link>
           <Link
             href="/policies"
-            className="rounded-lg bg-purple-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-purple-500"
+            className="rounded-lg bg-purple-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-purple-500"
           >
-            Policy Studio
+            Policies
           </Link>
           <Link
             href="/approvals"
-            className="rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-amber-500"
+            className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-500"
           >
-            Approvals Queue
+            Approvals
+          </Link>
+          <Link
+            href="/budgets"
+            className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-cyan-500"
+          >
+            Budgets
+          </Link>
+          <Link
+            href="/audit"
+            className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-500"
+          >
+            Audit
           </Link>
           <button
             type="button"
             onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
             disabled={state.isLoading}
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
           >
             {state.isLoading ? "Checking..." : "Refresh"}
           </button>
@@ -143,26 +155,16 @@ export function SystemHealthView() {
           Console Screens (5 Customer Views)
         </h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PLANNED_SCREENS.map((screen) =>
-            screen.ready ? (
-              <Link
-                key={screen.label}
-                href={screen.href}
-                className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/20 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-950/40"
-              >
-                <span>{screen.label}</span>
-                <span className="text-xs uppercase">Live</span>
-              </Link>
-            ) : (
-              <div
-                key={screen.label}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-500"
-              >
-                <span>{screen.label}</span>
-                <span className="text-xs">Queued</span>
-              </div>
-            ),
-          )}
+          {CUSTOMER_SCREENS.map((screen) => (
+            <Link
+              key={screen.label}
+              href={screen.href}
+              className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/20 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-950/40"
+            >
+              <span>{screen.label}</span>
+              <span className="text-xs uppercase">Live</span>
+            </Link>
+          ))}
         </div>
       </section>
     </main>
