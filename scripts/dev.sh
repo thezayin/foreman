@@ -14,13 +14,34 @@ GW_PORT="${GATEWAY_PORT:-8080}"
 CP_PORT="${CONTROL_PLANE_PORT:-8000}"
 WEB_PORT="${DASHBOARD_PORT:-3000}"
 
+kill_app_on_port() {
+  local port="$1"
+  local pids
+  pids="$(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true)"
+  for pid in $pids; do
+    local comm
+    comm="$(ps -p "$pid" -o comm= 2>/dev/null || true)"
+    case "$comm" in
+      *ssh*|*colima*|*lima*)
+        ;;
+      *)
+        echo "Clearing stale app process on port $port (PID: $pid, $comm)..."
+        kill -9 "$pid" 2>/dev/null || true
+        ;;
+    esac
+  done
+}
+
 for port in "$GW_PORT" "$CP_PORT" "$WEB_PORT"; do
-  stale_pids="$(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true)"
-  if [ -n "$stale_pids" ]; then
-    echo "Clearing stale process on port $port (PID: $stale_pids)..."
-    echo "$stale_pids" | xargs kill -9 2>/dev/null || true
-  fi
+  kill_app_on_port "$port"
 done
+
+docker context use colima >/dev/null 2>&1 || true
+if ! docker info >/dev/null 2>&1; then
+  echo "Starting Colima Docker daemon..."
+  colima stop >/dev/null 2>&1 || true
+  colima start --cpu 4 --memory 6
+fi
 
 docker compose -f infra/local/docker-compose.yml --env-file .env up -d
 
@@ -48,10 +69,7 @@ cleanup() {
   done
   sleep 1
   for port in "$GW_PORT" "$CP_PORT" "$WEB_PORT"; do
-    rem_pids="$(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true)"
-    if [ -n "$rem_pids" ]; then
-      echo "$rem_pids" | xargs kill -9 2>/dev/null || true
-    fi
+    kill_app_on_port "$port"
   done
   wait 2>/dev/null || true
   echo "All Foreman services stopped."
