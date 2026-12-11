@@ -15,16 +15,22 @@ import (
 
 	"foreman/gateway/internal/core/config"
 	"foreman/gateway/internal/core/database"
+	"foreman/gateway/internal/core/security"
 	healthrepo "foreman/gateway/internal/features/health/data/repositories"
 	healthhttp "foreman/gateway/internal/features/health/delivery/http"
 	healthuc "foreman/gateway/internal/features/health/domain/usecases/impl"
+	proxyrepo "foreman/gateway/internal/features/proxy/data/repositories"
+	proxyhttp "foreman/gateway/internal/features/proxy/delivery/http"
+	proxyuc "foreman/gateway/internal/features/proxy/domain/usecases/impl"
+	vaultrepo "foreman/gateway/internal/features/vault/data/repositories"
+	vaultuc "foreman/gateway/internal/features/vault/domain/usecases/impl"
 )
 
 func localCORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Tenant-ID")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -54,18 +60,44 @@ func main() {
 	}
 	defer func() { _ = redisClient.Close() }()
 
+	cipher, err := security.NewAesGcmEnvelopeCipher(cfg.LocalVaultMasterKey)
+	if err != nil {
+		logger.Error("failed to initialize vault cipher", "error", err)
+		os.Exit(1)
+	}
+
+	tokenHasher := security.NewSha256TokenHasher()
+	ssrfGuard := security.NewHttpSSRFGuard(cfg.AppEnv == "local")
+
 	healthRepository := healthrepo.NewHealthRepositoryImpl(pgPool, redisClient)
 	checkHealthUseCase := healthuc.NewCheckSystemHealthUseCaseImpl(healthRepository, cfg.DataResidencyRegion)
 	healthHandler := healthhttp.NewHealthHandler(checkHealthUseCase)
+
+	vaultRepository := vaultrepo.NewVaultRepositoryImpl(pgPool, cipher)
+	resolveCredentialUseCase := vaultuc.NewResolveCredentialUseCaseImpl(vaultRepository)
+
+	agentAuthRepo := proxyrepo.NewAgentAuthRepositoryImpl(pgPool, redisClient)
+	auditLogRepo := proxyrepo.NewAuditLogRepositoryImpl(pgPool)
+	forwarderRepo := proxyrepo.NewHttpUpstreamForwarderRepositoryImpl()
+	proxyUseCase := proxyuc.NewProxyAgentRequestUseCaseImpl(
+		tokenHasher,
+		ssrfGuard,
+		agentAuthRepo,
+		auditLogRepo,
+		forwarderRepo,
+		resolveCredentialUseCase,
+	)
+	proxyHandler := proxyhttp.NewProxyHandler(proxyUseCase)
 
 	router := chi.NewRouter()
 	router.Use(localCORSMiddleware)
 	router.Use(middleware.RequestID)
 	router.Use(middleware.RealIP)
 	router.Use(middleware.Recoverer)
-	router.Use(middleware.Timeout(10 * time.Second))
+	router.Use(middleware.Timeout(65 * time.Second))
 
 	healthHandler.RegisterRoutes(router)
+	proxyHandler.RegisterRoutes(router)
 
 	addr := fmt.Sprintf(":%s", cfg.GatewayPort)
 	srv := &http.Server{

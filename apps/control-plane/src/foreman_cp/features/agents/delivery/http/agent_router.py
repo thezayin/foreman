@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.agents.data.dtos.agent_dtos import (
     AgentResponseDto,
-    CreatedAgentResponseDto,
     CreateAgentRequestDto,
+    CreatedAgentResponseDto,
     UpdateAgentStatusRequestDto,
 )
 from foreman_cp.features.agents.data.mappers.agent_mapper import AgentMapper

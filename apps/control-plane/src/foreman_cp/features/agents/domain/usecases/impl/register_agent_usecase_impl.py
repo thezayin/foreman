@@ -26,9 +26,9 @@ class RegisterAgentUseCaseImpl(RegisterAgentUseCase):
 
         if not clean_name:
             return Failure(AgentValidationError("Agent name must not be empty"))
-        if command.daily_budget_usd is not None and command.daily_budget_usd < Decimal("0"):
+        if command.daily_budget_usd is not None and command.daily_budget_usd < Decimal(0):
             return Failure(AgentValidationError("Daily budget cannot be negative"))
-        if command.monthly_budget_usd is not None and command.monthly_budget_usd < Decimal("0"):
+        if command.monthly_budget_usd is not None and command.monthly_budget_usd < Decimal(0):
             return Failure(AgentValidationError("Monthly budget cannot be negative"))
 
         minted = self._token_generator.mint()
