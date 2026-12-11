@@ -7,7 +7,7 @@ import { useSystemHealthViewModel } from "@/features/health/presentation/viewmod
 
 const PLANNED_SCREENS = [
   { label: "1. Agent Inventory & Kill Switch", href: "/agents", ready: true },
-  { label: "2. Plain-English Policy Studio", href: "#", ready: false },
+  { label: "2. Plain-English Policy Studio", href: "/policies", ready: true },
   { label: "3. Human Approvals Queue", href: "#", ready: false },
   { label: "4. Spend & Budget Governance", href: "#", ready: false },
   { label: "5. One-Click Audit Reports", href: "#", ready: false },
@@ -36,7 +36,7 @@ export function SystemHealthView() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            Sprint 1 · Control &amp; Data Plane Active
+            Sprint 2 · OPA Policy Engine &amp; Control Plane Active
           </span>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
             Foreman Governance Console
@@ -52,7 +52,13 @@ export function SystemHealthView() {
             href="/agents"
             className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
           >
-            Open Agent &amp; Vault Console &rarr;
+            Agents &amp; Vault
+          </Link>
+          <Link
+            href="/policies"
+            className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-purple-500"
+          >
+            Policy Studio
           </Link>
           <button
             type="button"
@@ -60,7 +66,7 @@ export function SystemHealthView() {
             disabled={state.isLoading}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
           >
-            {state.isLoading ? "Checking Planes..." : "Refresh Diagnostics"}
+            {state.isLoading ? "Checking..." : "Refresh"}
           </button>
         </div>
       </header>
