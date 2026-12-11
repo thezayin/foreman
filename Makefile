@@ -10,7 +10,7 @@ help:
 	@echo "  make down        - Stop local containers"
 	@echo "  make ps          - Show running container status"
 	@echo "  make logs        - Tail container logs"
-	@echo "  make migrate     - Apply SQL schema migrations as admin"
+	@echo "  make migrate     - Apply all SQL schema migrations as admin"
 	@echo "  make psql        - Open PostgreSQL shell as runtime app role"
 	@echo "  make psql-admin  - Open PostgreSQL shell as admin migration role"
 	@echo "  make redis-cli   - Open interactive Redis CLI"
@@ -35,7 +35,7 @@ logs:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env logs -f
 
 migrate:
-	@docker compose -f infra/local/docker-compose.yml --env-file .env exec -T postgres psql -v ON_ERROR_STOP=1 -U foreman_admin -d foreman < infra/migrations/001_init_schema.sql
+	@for f in infra/migrations/*.sql; do echo "Applying $$f..."; docker compose -f infra/local/docker-compose.yml --env-file .env exec -T postgres psql -v ON_ERROR_STOP=1 -U foreman_admin -d foreman < "$$f"; done
 
 psql:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env exec postgres psql -U foreman_app -d foreman
@@ -47,7 +47,7 @@ redis-cli:
 	@docker compose -f infra/local/docker-compose.yml --env-file .env exec redis redis-cli
 
 check:
-	@echo "=== Checking Go Gateway ===" && cd apps/gateway && go vet ./...
+	@echo "=== Checking Go Gateway ===" && cd apps/gateway && go vet ./... && go test ./...
 	@echo "=== Checking Python Control Plane ===" && cd apps/control-plane && uv run ruff check src scripts && uv run mypy src scripts
 	@echo "=== Checking Next.js Dashboard ===" && cd apps/dashboard && pnpm typecheck
 

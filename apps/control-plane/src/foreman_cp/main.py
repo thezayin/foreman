@@ -7,12 +7,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from foreman_cp.core.config.settings import get_settings
 from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
+from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import AesGcmEnvelopeCipher
 from foreman_cp.features.health.data.repositories.health_repository_impl import (
     HealthRepositoryImpl,
 )
 from foreman_cp.features.health.delivery.http.health_router import router as health_router
 from foreman_cp.features.health.domain.usecases.impl.check_system_health_usecase_impl import (
     CheckSystemHealthUseCaseImpl,
+)
+from foreman_cp.features.vault.data.repositories.vault_repository_impl import (
+    VaultRepositoryImpl,
+)
+from foreman_cp.features.vault.delivery.http.vault_router import router as vault_router
+from foreman_cp.features.vault.domain.usecases.impl.list_credentials_usecase_impl import (
+    ListCredentialsUseCaseImpl,
+)
+from foreman_cp.features.vault.domain.usecases.impl.store_credential_usecase_impl import (
+    StoreCredentialUseCaseImpl,
 )
 
 
@@ -23,11 +34,21 @@ def create_app() -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         pg_pool = await create_postgres_pool(settings.database_url)
         redis_client = create_redis_client(settings.redis_url)
+        cipher = AesGcmEnvelopeCipher(settings.local_vault_master_key)
 
         health_repo = HealthRepositoryImpl(pg_pool=pg_pool, redis_client=redis_client)
         app.state.check_health_use_case = CheckSystemHealthUseCaseImpl(
             repository=health_repo,
             region=settings.data_residency_region,
+        )
+
+        vault_repo = VaultRepositoryImpl(pg_pool=pg_pool)
+        app.state.store_credential_use_case = StoreCredentialUseCaseImpl(
+            repository=vault_repo,
+            cipher=cipher,
+        )
+        app.state.list_credentials_use_case = ListCredentialsUseCaseImpl(
+            repository=vault_repo,
         )
 
         yield
@@ -50,6 +71,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
+    app.include_router(vault_router)
     return app
 
 

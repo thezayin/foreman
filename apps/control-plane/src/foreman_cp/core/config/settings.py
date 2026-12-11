@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     dashboard_port: int = 3000
     database_url: str = "postgresql://foreman_app:foreman_local_dev_pw@localhost:15432/foreman"
     redis_url: str = "redis://localhost:16379/0"
+    local_vault_master_key: str = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 
 def get_settings() -> Settings:
