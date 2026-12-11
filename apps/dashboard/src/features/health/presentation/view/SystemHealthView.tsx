@@ -8,7 +8,7 @@ import { useSystemHealthViewModel } from "@/features/health/presentation/viewmod
 const PLANNED_SCREENS = [
   { label: "1. Agent Inventory & Kill Switch", href: "/agents", ready: true },
   { label: "2. Plain-English Policy Studio", href: "/policies", ready: true },
-  { label: "3. Human Approvals Queue", href: "#", ready: false },
+  { label: "3. Human Approvals Queue", href: "/approvals", ready: true },
   { label: "4. Spend & Budget Governance", href: "#", ready: false },
   { label: "5. One-Click Audit Reports", href: "#", ready: false },
 ] as const;
@@ -36,7 +36,7 @@ export function SystemHealthView() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            Sprint 2 · OPA Policy Engine &amp; Control Plane Active
+            Sprint 3 · Human Approvals &amp; OPA Control Plane Active
           </span>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
             Foreman Governance Console
@@ -47,24 +47,30 @@ export function SystemHealthView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/agents"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+            className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
           >
             Agents &amp; Vault
           </Link>
           <Link
             href="/policies"
-            className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-purple-500"
+            className="rounded-lg bg-purple-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-purple-500"
           >
             Policy Studio
+          </Link>
+          <Link
+            href="/approvals"
+            className="rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-amber-500"
+          >
+            Approvals Queue
           </Link>
           <button
             type="button"
             onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
             disabled={state.isLoading}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
           >
             {state.isLoading ? "Checking..." : "Refresh"}
           </button>
