@@ -85,7 +85,14 @@ async def approve_ticket(
             code = status.HTTP_409_CONFLICT
         elif result.error.code == "APPROVAL_REPLAY_FAILED":
             code = status.HTTP_502_BAD_GATEWAY
-        raise HTTPException(status_code=code, detail=result.error.message)
+        elif result.error.code == "APPROVAL_STORAGE_ERROR":
+            code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        detail = (
+            f"{result.error.message}: {result.error.cause}"
+            if result.error.cause
+            else result.error.message
+        )
+        raise HTTPException(status_code=code, detail=detail)
 
     return ApprovalMapper.to_response_dto(result.value)
 
@@ -112,6 +119,13 @@ async def reject_ticket(
             code = status.HTTP_404_NOT_FOUND
         elif result.error.code == "APPROVAL_ALREADY_DECIDED":
             code = status.HTTP_409_CONFLICT
-        raise HTTPException(status_code=code, detail=result.error.message)
+        elif result.error.code == "APPROVAL_STORAGE_ERROR":
+            code = status.HTTP_500_INTERNAL_SERVER_ERROR
+        detail = (
+            f"{result.error.message}: {result.error.cause}"
+            if result.error.cause
+            else result.error.message
+        )
+        raise HTTPException(status_code=code, detail=detail)
 
     return ApprovalMapper.to_response_dto(result.value)
