@@ -1,4 +1,5 @@
 import time
+
 import asyncpg
 import redis.asyncio as redis
 
@@ -18,7 +19,7 @@ class HealthRepositoryImpl(HealthRepository):
             pg_status = await self._check_postgres()
             redis_status = await self._check_redis()
             return Success([pg_status, redis_status])
-        except Exception as exc:
+        except (OSError, RuntimeError) as exc:
             return Failure(HealthCheckError("Unexpected dependency check error", str(exc)))
 
     async def _check_postgres(self) -> DependencyStatus:
@@ -33,7 +34,7 @@ class HealthRepositoryImpl(HealthRepository):
                 latency_ms=latency_ms,
                 detail="connected",
             )
-        except Exception as exc:
+        except (asyncpg.PostgresError, OSError, TimeoutError) as exc:
             latency_ms = int((time.perf_counter() - start) * 1000)
             return DependencyStatus(
                 name="postgres",
@@ -53,7 +54,7 @@ class HealthRepositoryImpl(HealthRepository):
                 latency_ms=latency_ms,
                 detail="connected",
             )
-        except Exception as exc:
+        except (redis.RedisError, OSError, TimeoutError) as exc:
             latency_ms = int((time.perf_counter() - start) * 1000)
             return DependencyStatus(
                 name="redis",

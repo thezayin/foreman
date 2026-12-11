@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from foreman_cp.core.result.result import Failure
@@ -15,10 +17,13 @@ def get_health_use_case(request: Request) -> CheckSystemHealthUseCase:
     return use_case
 
 
+HealthUseCaseDep = Annotated[CheckSystemHealthUseCase, Depends(get_health_use_case)]
+
+
 @router.get("/healthz", response_model=HealthResponseDto)
 async def get_health(
     response: Response,
-    use_case: CheckSystemHealthUseCase = Depends(get_health_use_case),
+    use_case: HealthUseCaseDep,
 ) -> HealthResponseDto:
     result = await use_case.execute()
     if isinstance(result, Failure):
