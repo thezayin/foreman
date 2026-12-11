@@ -1,15 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useSystemHealthViewModel } from "@/features/health/presentation/viewmodel/useSystemHealthViewModel";
 
 const PLANNED_SCREENS = [
-  "1. Agent Inventory & Kill Switch",
-  "2. Plain-English Policy Studio",
-  "3. Human Approvals Queue",
-  "4. Spend & Budget Governance",
-  "5. One-Click Audit Reports",
+  { label: "1. Agent Inventory & Kill Switch", href: "/agents", ready: true },
+  { label: "2. Plain-English Policy Studio", href: "#", ready: false },
+  { label: "3. Human Approvals Queue", href: "#", ready: false },
+  { label: "4. Spend & Budget Governance", href: "#", ready: false },
+  { label: "5. One-Click Audit Reports", href: "#", ready: false },
 ] as const;
 
 export function SystemHealthView() {
@@ -35,7 +36,7 @@ export function SystemHealthView() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            Sprint 0 · Control &amp; Data Plane Telemetry
+            Sprint 1 · Control &amp; Data Plane Active
           </span>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
             Foreman Governance Console
@@ -46,14 +47,22 @@ export function SystemHealthView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
-          disabled={state.isLoading}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {state.isLoading ? "Checking Planes..." : "Refresh Diagnostics"}
-        </button>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/agents"
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500"
+          >
+            Open Agent &amp; Vault Console &rarr;
+          </Link>
+          <button
+            type="button"
+            onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
+            disabled={state.isLoading}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {state.isLoading ? "Checking Planes..." : "Refresh Diagnostics"}
+          </button>
+        </div>
       </header>
 
       {toast && (
@@ -119,17 +128,29 @@ export function SystemHealthView() {
 
       <section className="mt-10 rounded-xl border border-slate-800 bg-slate-900/40 p-6">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          Target Console Architecture (5 Customer Screens)
+          Console Screens (5 Customer Views)
         </h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PLANNED_SCREENS.map((screen) => (
-            <div
-              key={screen}
-              className="rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-300"
-            >
-              {screen}
-            </div>
-          ))}
+          {PLANNED_SCREENS.map((screen) =>
+            screen.ready ? (
+              <Link
+                key={screen.label}
+                href={screen.href}
+                className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/20 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-950/40"
+              >
+                <span>{screen.label}</span>
+                <span className="text-xs uppercase">Live</span>
+              </Link>
+            ) : (
+              <div
+                key={screen.label}
+                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-500"
+              >
+                <span>{screen.label}</span>
+                <span className="text-xs">Queued</span>
+              </div>
+            ),
+          )}
         </div>
       </section>
     </main>
