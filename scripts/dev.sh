@@ -10,6 +10,18 @@ if [ -f .env ]; then
   set +a
 fi
 
+GW_PORT="${GATEWAY_PORT:-8080}"
+CP_PORT="${CONTROL_PLANE_PORT:-8000}"
+WEB_PORT="${DASHBOARD_PORT:-3000}"
+
+for port in "$GW_PORT" "$CP_PORT" "$WEB_PORT"; do
+  stale_pids="$(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true)"
+  if [ -n "$stale_pids" ]; then
+    echo "Clearing stale process on port $port (PID: $stale_pids)..."
+    echo "$stale_pids" | xargs kill -9 2>/dev/null || true
+  fi
+done
+
 docker compose -f infra/local/docker-compose.yml --env-file .env up -d
 
 for i in {1..30}; do
@@ -21,12 +33,25 @@ done
 (cd apps/gateway && go build -o bin/gateway ./cmd/gateway)
 
 PIDS=()
+CLEANED_UP=0
 
 cleanup() {
+  if [ "$CLEANED_UP" -eq 1 ]; then
+    return
+  fi
+  CLEANED_UP=1
   echo ""
   echo "Shutting down Foreman services..."
   for pid in "${PIDS[@]:-}"; do
-    kill "$pid" 2>/dev/null || true
+    pkill -TERM -P "$pid" 2>/dev/null || true
+    kill -TERM "$pid" 2>/dev/null || true
+  done
+  sleep 1
+  for port in "$GW_PORT" "$CP_PORT" "$WEB_PORT"; do
+    rem_pids="$(lsof -ti :"$port" -sTCP:LISTEN 2>/dev/null || true)"
+    if [ -n "$rem_pids" ]; then
+      echo "$rem_pids" | xargs kill -9 2>/dev/null || true
+    fi
   done
   wait 2>/dev/null || true
   echo "All Foreman services stopped."
@@ -34,19 +59,19 @@ cleanup() {
 
 trap cleanup INT TERM EXIT
 
-(cd apps/gateway && ./bin/gateway) &
+(cd apps/gateway && exec ./bin/gateway) &
 PIDS+=($!)
 
-(cd apps/control-plane && uv run uvicorn foreman_cp.main:app --host 127.0.0.1 --port "${CONTROL_PLANE_PORT:-8000}") &
+(cd apps/control-plane && exec uv run uvicorn foreman_cp.main:app --host 127.0.0.1 --port "$CP_PORT") &
 PIDS+=($!)
 
-(cd apps/dashboard && pnpm dev) &
+(cd apps/dashboard && exec pnpm dev) &
 PIDS+=($!)
 
 echo "Foreman stack running:"
-echo "  Dashboard     -> http://localhost:${DASHBOARD_PORT:-3000}"
-echo "  Control Plane -> http://localhost:${CONTROL_PLANE_PORT:-8000}/docs"
-echo "  Gateway       -> http://localhost:${GATEWAY_PORT:-8080}/healthz"
+echo "  Dashboard     -> http://localhost:${WEB_PORT}"
+echo "  Control Plane -> http://localhost:${CP_PORT}/docs"
+echo "  Gateway       -> http://localhost:${GW_PORT}/healthz"
 echo "Press Ctrl+C to stop all services."
 
 wait
