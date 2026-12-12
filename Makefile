@@ -1,4 +1,4 @@
-.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli check openapi dev prod-build prod-up prod-down
+.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli check openapi dev prod-build prod-up prod-down test-e2e
 
 help:
 	@echo "Foreman Workspace Commands:"
@@ -67,3 +67,6 @@ prod-up:
 
 prod-down:
 	@docker compose -f infra/docker/docker-compose.prod.yml down
+
+test-e2e:
+	@./scripts/smoke_e2e.sh

@@ -11,7 +11,7 @@ RUN uv sync --no-dev --no-install-project
 
 COPY apps/control-plane/src ./src
 COPY apps/control-plane/scripts ./scripts
-RUN uv sync --no-dev
+RUN uv sync --no-dev --no-editable
 
 FROM python:3.12-slim-bookworm
 
@@ -21,7 +21,6 @@ RUN groupadd --system foreman \
 WORKDIR /app
 COPY --from=opa_bin /opa /usr/local/bin/opa
 COPY --from=builder /src/apps/control-plane/.venv /app/.venv
-COPY --from=builder /src/apps/control-plane/src /app/src
 COPY --from=builder /src/apps/control-plane/scripts /app/scripts
 
 ENV PATH="/app/.venv/bin:${PATH}"
