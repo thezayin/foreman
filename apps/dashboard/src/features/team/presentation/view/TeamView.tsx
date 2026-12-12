@@ -1,17 +1,11 @@
 "use client";
 
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { ForemanRole, getForemanSession } from "@/core/auth/sessionStore";
 import { SessionRoleBar } from "@/features/team/presentation/view/SessionRoleBar";
 import { useTeamViewModel } from "@/features/team/presentation/viewmodel/useTeamViewModel";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
 
 const ROLES: readonly ForemanRole[] = ["admin", "approver", "auditor", "viewer"];
 
@@ -64,7 +58,7 @@ export function TeamView() {
   }
 
   return (
-    <main className={`${jakarta.className} min-h-screen bg-white text-black`}>
+    <main className={`min-h-screen bg-white text-black`}>
       <div className="mx-auto max-w-[1140px] px-6 py-10">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-6">
           <div>

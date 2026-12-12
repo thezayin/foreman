@@ -1,10 +1,4 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
 
 const TRUST_BRANDS = [
   "MERIDIAN",
@@ -88,7 +82,7 @@ const REVIEW_BADGES = [
 
 export function WelcomeLandingView() {
   return (
-    <div className={`${jakarta.className} min-h-screen bg-white text-black selection:bg-[#FFE97A] selection:text-black`}>
+    <div className={`min-h-screen bg-white text-black selection:bg-[#FFE97A] selection:text-black`}>
       <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] items-center justify-between px-6 py-4">
           <Link href="/welcome" className="group flex items-center gap-2.5">

@@ -1,16 +1,10 @@
 "use client";
 
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
 import { NotificationChannelType } from "@/features/notifications/domain/entities/NotificationChannelEntity";
 import { useNotificationsViewModel } from "@/features/notifications/presentation/viewmodel/useNotificationsViewModel";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
 
 export function NotificationsView() {
   const { state, dispatch, pendingAction, consumeAction } = useNotificationsViewModel();
@@ -59,7 +53,7 @@ export function NotificationsView() {
   const enabledCount = state.channels.filter((c) => c.enabled).length;
 
   return (
-    <main className={`${jakarta.className} min-h-screen bg-white text-black`}>
+    <main className={`min-h-screen bg-white text-black`}>
       <div className="mx-auto max-w-[1140px] px-6 py-10">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-6">
           <div>
