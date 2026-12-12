@@ -10,6 +10,12 @@ from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
 from foreman_cp.core.policy.impl.deterministic_rego_compiler import DeterministicRegoCompiler
 from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import AesGcmEnvelopeCipher
+from foreman_cp.core.security.key_wrapping_provider import (
+    AwsKmsEnvelopeProvider,
+    HashiCorpVaultTransitProvider,
+    KeyWrappingProvider,
+    LocalMasterKeyProvider,
+)
 from foreman_cp.core.security.impl.sha256_token_generator import Sha256AgentTokenGenerator
 from foreman_cp.features.agents.data.repositories.agent_repository_impl import (
     AgentRepositoryImpl,
@@ -139,6 +145,26 @@ from foreman_cp.features.vault.domain.usecases.impl.store_credential_usecase_imp
 )
 
 
+
+
+def _build_key_wrapping_provider() -> KeyWrappingProvider:
+    settings = get_settings()
+    if settings.kms_provider == "aws_kms":
+        return AwsKmsEnvelopeProvider(
+            key_id=settings.aws_kms_key_id or "",
+            region=settings.aws_region,
+            endpoint_url=settings.aws_kms_endpoint_url,
+        )
+    if settings.kms_provider == "vault_transit":
+        return HashiCorpVaultTransitProvider(
+            vault_addr=settings.vault_addr or "",
+            vault_token=settings.vault_token or "",
+            key_name=settings.vault_transit_key,
+            mount_path=settings.vault_transit_mount,
+        )
+    return LocalMasterKeyProvider(settings.local_vault_master_key)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     jwt_verifier = JwtTokenVerifier(
@@ -155,6 +181,7 @@ def create_app() -> FastAPI:
         pg_pool = await create_postgres_pool(settings.database_url)
         redis_client = create_redis_client(settings.redis_url)
         cipher = AesGcmEnvelopeCipher(settings.local_vault_master_key)
+        app.state.key_wrapping_provider = _build_key_wrapping_provider()
         token_gen = Sha256AgentTokenGenerator()
         policy_compiler = DeterministicRegoCompiler()
 

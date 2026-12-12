@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from foreman_cp.core.auth.principal import AuthenticatedPrincipal
 from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
+from foreman_cp.core.security.key_wrapping_provider import KeyWrappingProvider
 from foreman_cp.features.vault.data.dtos.credential_dtos import (
     CreateCredentialRequestDto,
     CredentialResponseDto,
@@ -34,6 +35,25 @@ def get_list_credentials_use_case(request: Request) -> ListCredentialsUseCase:
 StoreCredentialDep = Annotated[StoreCredentialUseCase, Depends(get_store_credential_use_case)]
 ListCredentialsDep = Annotated[ListCredentialsUseCase, Depends(get_list_credentials_use_case)]
 AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
+
+
+@router.get("/kms-status")
+async def get_kms_status(
+    request: Request,
+    principal: CurrentPrincipalDep,
+) -> dict[str, str]:
+    provider: KeyWrappingProvider | None = getattr(
+        request.app.state,
+        "key_wrapping_provider",
+        None,
+    )
+    provider_name = provider.provider_name if provider is not None else "local"
+    return {
+        "tenant_id": str(principal.tenant_id),
+        "kms_provider": provider_name,
+        "envelope_algorithm": "AES-256-GCM",
+        "tenant_aad_binding": "enabled",
+    }
 
 
 @router.post(

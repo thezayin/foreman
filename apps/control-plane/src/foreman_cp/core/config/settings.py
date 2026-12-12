@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,6 +20,14 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://foreman_app:foreman_local_dev_pw@localhost:15432/foreman"
     redis_url: str = "redis://localhost:16379/0"
     local_vault_master_key: str = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+    kms_provider: Literal["local", "aws_kms", "vault_transit"] = "local"
+    aws_region: str = "eu-west-2"
+    aws_kms_key_id: str | None = None
+    aws_kms_endpoint_url: str | None = None
+    vault_addr: str | None = None
+    vault_token: str | None = None
+    vault_transit_mount: str = "transit"
+    vault_transit_key: str = "foreman-tenant-kek"
     jwt_hs256_secret: str = "foreman-local-dev-jwt-secret-change-in-prod"
     jwt_rsa_public_key_pem: str | None = None
     jwt_expected_issuer: str | None = None

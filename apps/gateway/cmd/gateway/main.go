@@ -45,6 +45,38 @@ func localCORSMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+func buildEnvelopeCipher(cfg config.Config) (*security.AesGcmEnvelopeCipher, error) {
+	switch cfg.KMSProvider {
+	case "aws_kms":
+		provider, err := security.NewAwsKmsKeyProvider(
+			cfg.AWSKMSKeyID,
+			cfg.AWSRegion,
+			cfg.AWSAccessKeyID,
+			cfg.AWSSecretAccessKey,
+			cfg.AWSKMSEndpointURL,
+			nil,
+		)
+		if err != nil {
+			return nil, err
+		}
+		return security.NewProviderEnvelopeCipher(provider), nil
+	case "vault_transit":
+		provider, err := security.NewVaultTransitKeyProvider(
+			cfg.VaultAddr,
+			cfg.VaultToken,
+			cfg.VaultTransitMount,
+			cfg.VaultTransitKey,
+			nil,
+		)
+		if err != nil {
+			return nil, err
+		}
+		return security.NewProviderEnvelopeCipher(provider), nil
+	default:
+		return security.NewAesGcmEnvelopeCipher(cfg.LocalVaultMasterKey)
+	}
+}
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
@@ -66,7 +98,7 @@ func main() {
 	}
 	defer func() { _ = redisClient.Close() }()
 
-	cipher, err := security.NewAesGcmEnvelopeCipher(cfg.LocalVaultMasterKey)
+	cipher, err := buildEnvelopeCipher(cfg)
 	if err != nil {
 		logger.Error("failed to initialize vault cipher", "error", err)
 		os.Exit(1)
@@ -131,7 +163,12 @@ func main() {
 	}
 
 	go func() {
-		logger.Info("foreman-gateway listening", "addr", addr, "region", cfg.DataResidencyRegion)
+		logger.Info(
+			"foreman-gateway listening",
+			"addr", addr,
+			"region", cfg.DataResidencyRegion,
+			"kms_provider", cipher.ProviderName(),
+		)
 		if serveErr := srv.ListenAndServe(); serveErr != nil && serveErr != http.ErrServerClosed {
 			logger.Error("gateway server error", "error", serveErr)
 			os.Exit(1)
