@@ -47,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(("0.0.0.0", 9999), Handler).serve_forever()
 '
 
-if ! curl -sf http://localhost:8000/v1/health >/dev/null 2>&1; then
+if ! curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
   echo "Booting containerized Foreman stack (foreman-prod)..."
   docker compose -p foreman-prod -f "${ROOT_DIR}/infra/docker/docker-compose.prod.yml" up -d
   STARTED_PROD=1
@@ -64,7 +64,7 @@ if ! curl -sf http://localhost:8000/v1/health >/dev/null 2>&1; then
 
   for _ in $(seq 1 30); do
     if curl -sf http://localhost:8080/healthz >/dev/null 2>&1 \
-      && curl -sf http://localhost:8000/v1/health >/dev/null 2>&1 \
+      && curl -sf http://localhost:8000/healthz >/dev/null 2>&1 \
       && curl -sf http://localhost:3000/ >/dev/null 2>&1; then
       break
     fi
@@ -79,7 +79,7 @@ else
   fi
 fi
 
-for url in "http://localhost:8080/healthz" "http://localhost:8000/v1/health" "http://localhost:3000/"; do
+for url in "http://localhost:8080/healthz" "http://localhost:8000/healthz" "http://localhost:3000/"; do
   if ! curl -sf "${url}" >/dev/null 2>&1; then
     echo "Service at ${url} is not reachable."
     exit 1
