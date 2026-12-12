@@ -1,10 +1,16 @@
 "use client";
 
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useSystemHealthViewModel } from "@/features/health/presentation/viewmodel/useSystemHealthViewModel";
 import { SessionRoleBar } from "@/features/team/presentation/view/SessionRoleBar";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 const CUSTOMER_SCREENS = [
   { label: "1. Agent Inventory & Kill Switch", href: "/agents" },
@@ -35,143 +41,160 @@ export function SystemHealthView() {
   }, [pendingAction, consumeAction]);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
-        <div>
-          <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            All 7 Governance Screens Live · Control &amp; Data Plane Active
-          </span>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
-            Foreman Governance Console
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Vendor-neutral policy enforcement, credential brokering, budget caps, and
-            tamper-evident audit trail for AI agents.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/agents"
-            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
-          >
-            Agents
-          </Link>
-          <Link
-            href="/policies"
-            className="rounded-lg bg-purple-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-purple-500"
-          >
-            Policies
-          </Link>
-          <Link
-            href="/approvals"
-            className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-500"
-          >
-            Approvals
-          </Link>
-          <Link
-            href="/budgets"
-            className="rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-cyan-500"
-          >
-            Budgets
-          </Link>
-          <Link
-            href="/audit"
-            className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-500"
-          >
-            Audit
-          </Link>
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
-            disabled={state.isLoading}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
-          >
-            {state.isLoading ? "Checking..." : "Refresh"}
-          </button>
-        </div>
-      </header>
-
-      <SessionRoleBar />
-
-      {toast && (
-        <div
-          className={`mt-6 rounded-lg border px-4 py-3 text-sm ${
-            toast.level === "error"
-              ? "border-rose-500/40 bg-rose-950/50 text-rose-200"
-              : "border-emerald-500/40 bg-emerald-950/50 text-emerald-200"
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
-
-      <section className="mt-8 grid gap-6 md:grid-cols-2">
-        {state.services.map((svc) => {
-          const isHealthy = svc.status === "healthy";
-          return (
-            <div
-              key={svc.serviceKey}
-              className="rounded-xl border border-slate-800 bg-slate-900/70 p-6"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-slate-400">
-                    {svc.serviceKey === "gateway" ? "Data Plane (Go)" : "Control Plane (FastAPI)"}
-                  </p>
-                  <h2 className="mt-1 text-lg font-semibold text-white">{svc.serviceName}</h2>
-                </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${
-                    isHealthy
-                      ? "bg-emerald-500/15 text-emerald-400"
-                      : "bg-rose-500/15 text-rose-400"
-                  }`}
-                >
-                  {svc.status}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2 border-t border-slate-800 pt-4 text-sm">
-                <div className="flex justify-between text-slate-400">
-                  <span>Residency Region</span>
-                  <span className="font-mono text-slate-200">{svc.region}</span>
-                </div>
-                {svc.dependencies.map((dep) => (
-                  <div key={dep.name} className="flex justify-between text-slate-400">
-                    <span>Dependency: {dep.name}</span>
-                    <span
-                      className={`font-mono ${
-                        dep.healthy ? "text-emerald-400" : "text-rose-400"
-                      }`}
-                    >
-                      {dep.healthy ? `${dep.detail} (${dep.latencyMs}ms)` : dep.detail}
-                    </span>
-                  </div>
-                ))}
-              </div>
+    <main className={`${jakarta.className} min-h-screen bg-white text-black`}>
+      <div className="mx-auto max-w-[1140px] px-6 py-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/welcome"
+                className="inline-flex items-center gap-2 rounded-full bg-[#F3F1FF] px-3 py-1 text-xs font-extrabold text-black transition hover:bg-[#B7A8FF]/50"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#1860F0]" />
+                foreman · Product Overview
+              </Link>
+              <span className="rounded-full bg-[#FFE97A] px-3 py-1 text-xs font-extrabold text-black">
+                All 7 Governance Screens Live · Control &amp; Data Plane Active
+              </span>
             </div>
-          );
-        })}
-      </section>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.02em] text-black sm:text-4xl">
+              Foreman Governance Console
+            </h1>
+            <p className="mt-1.5 text-sm text-neutral-600">
+              Vendor-neutral policy enforcement, credential brokering, budget caps, and
+              tamper-evident audit trail for AI agents.
+            </p>
+          </div>
 
-      <section className="mt-10 rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          Console Screens
-        </h3>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {CUSTOMER_SCREENS.map((screen) => (
+          <div className="flex flex-wrap items-center gap-2">
             <Link
-              key={screen.label}
-              href={screen.href}
-              className="flex items-center justify-between rounded-lg border border-emerald-500/40 bg-emerald-950/20 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-950/40"
+              href="/agents"
+              className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-[#F3F1FF]"
             >
-              <span>{screen.label}</span>
-              <span className="text-xs uppercase">Live</span>
+              Agents
             </Link>
-          ))}
-        </div>
-      </section>
+            <Link
+              href="/policies"
+              className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-[#F3F1FF]"
+            >
+              Policies
+            </Link>
+            <Link
+              href="/approvals"
+              className="rounded-full bg-[#FFE97A] px-4 py-2 text-xs font-extrabold text-black transition hover:bg-amber-300"
+            >
+              Approvals
+            </Link>
+            <Link
+              href="/budgets"
+              className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-[#F3F1FF]"
+            >
+              Budgets
+            </Link>
+            <Link
+              href="/audit"
+              className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-[#F3F1FF]"
+            >
+              Audit
+            </Link>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "REFRESH_SYSTEM_HEALTH" })}
+              disabled={state.isLoading}
+              className="rounded-full bg-[#1860F0] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#124ec7] disabled:opacity-50"
+            >
+              {state.isLoading ? "Checking..." : "Refresh"}
+            </button>
+          </div>
+        </header>
+
+        <SessionRoleBar />
+
+        {toast && (
+          <div
+            className={`mt-6 rounded-2xl border px-4 py-3 text-sm font-medium ${
+              toast.level === "error"
+                ? "border-rose-300 bg-rose-50 text-rose-900"
+                : "border-emerald-300 bg-emerald-50 text-emerald-900"
+            }`}
+          >
+            {toast.message}
+          </div>
+        )}
+
+        <section className="mt-8 grid gap-6 md:grid-cols-2">
+          {state.services.map((svc) => {
+            const isHealthy = svc.status === "healthy";
+            return (
+              <div
+                key={svc.serviceKey}
+                className="rounded-[24px] border border-black/10 bg-[#FAFAFC] p-6 shadow-xs"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                      {svc.serviceKey === "gateway"
+                        ? "Data Plane (Go)"
+                        : "Control Plane (FastAPI)"}
+                    </p>
+                    <h2 className="mt-1 text-xl font-extrabold text-black">
+                      {svc.serviceName}
+                    </h2>
+                  </div>
+                  <span
+                    className={`rounded-full px-3.5 py-1 text-xs font-extrabold uppercase ${
+                      isHealthy
+                        ? "bg-emerald-100 text-emerald-900"
+                        : "bg-rose-100 text-rose-900"
+                    }`}
+                  >
+                    {svc.status}
+                  </span>
+                </div>
+
+                <div className="mt-5 space-y-2.5 border-t border-black/10 pt-4 text-sm">
+                  <div className="flex justify-between text-neutral-600">
+                    <span>Residency Region</span>
+                    <span className="font-mono font-semibold text-black">{svc.region}</span>
+                  </div>
+                  {svc.dependencies.map((dep) => (
+                    <div key={dep.name} className="flex justify-between text-neutral-600">
+                      <span>Dependency: {dep.name}</span>
+                      <span
+                        className={`font-mono font-semibold ${
+                          dep.healthy ? "text-emerald-700" : "text-rose-700"
+                        }`}
+                      >
+                        {dep.healthy ? `${dep.detail} (${dep.latencyMs}ms)` : dep.detail}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        <section className="mt-10 rounded-[24px] border border-black/10 bg-[#F3F1FF]/60 p-6">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
+            Console Screens
+          </h3>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CUSTOMER_SCREENS.map((screen) => (
+              <Link
+                key={screen.label}
+                href={screen.href}
+                className="flex items-center justify-between rounded-2xl border border-black/10 bg-white px-4 py-3.5 text-sm font-bold text-black transition hover:border-[#1860F0] hover:bg-[#F3F1FF]"
+              >
+                <span>{screen.label}</span>
+                <span className="rounded-full bg-[#FFE97A] px-2.5 py-0.5 text-[11px] font-extrabold text-black uppercase">
+                  Live
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

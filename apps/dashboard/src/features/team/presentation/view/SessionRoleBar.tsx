@@ -5,63 +5,65 @@ import { useEffect, useState } from "react";
 
 import {
   ForemanRole,
-  ForemanSessionState,
-  getDefaultForemanSession,
   getForemanSession,
   saveForemanSession,
   SESSION_CHANGED_EVENT,
 } from "@/core/auth/sessionStore";
 
+interface SessionRoleBarProps {
+  onSessionChange?: () => void;
+}
+
 const ROLES: readonly ForemanRole[] = ["admin", "approver", "auditor", "viewer"];
 
-export function SessionRoleBar({ onSessionChange }: { readonly onSessionChange?: () => void }) {
-  const [session, setSession] = useState<ForemanSessionState>(getDefaultForemanSession);
+export function SessionRoleBar({ onSessionChange }: SessionRoleBarProps) {
+  const [role, setRole] = useState<ForemanRole>("admin");
+  const [email, setEmail] = useState("operator@acme.co.uk");
+  const [hasJwt, setHasJwt] = useState(false);
 
   useEffect(() => {
-    setSession(getForemanSession());
-    const sync = () => setSession(getForemanSession());
+    const sync = () => {
+      const session = getForemanSession();
+      setRole(session.role);
+      setEmail(session.email);
+      setHasJwt(Boolean(session.accessToken));
+    };
+    sync();
     window.addEventListener(SESSION_CHANGED_EVENT, sync);
     return () => window.removeEventListener(SESSION_CHANGED_EVENT, sync);
   }, []);
 
-  function onRoleSelect(nextRole: ForemanRole) {
-    const updated: ForemanSessionState = {
-      ...session,
+  function handleRoleChange(nextRole: ForemanRole) {
+    const current = getForemanSession();
+    saveForemanSession({
+      ...current,
       role: nextRole,
-      accessToken: null,
-    };
-    saveForemanSession(updated);
-    setSession(updated);
+    });
+    setRole(nextRole);
     onSessionChange?.();
   }
 
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-3 text-xs">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-[#F3F1FF]/70 px-4 py-3 text-xs">
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="font-semibold uppercase tracking-wider text-slate-400">
+        <span className="font-semibold uppercase tracking-wider text-neutral-500">
           Active Session:
         </span>
-        <span className="font-mono text-slate-200">{session.email}</span>
-        <span
-          className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-            session.accessToken
-              ? "bg-emerald-500/20 text-emerald-300"
-              : "bg-amber-500/20 text-amber-300"
-          }`}
-        >
-          {session.accessToken ? "JWT Bearer" : "Dev Header"}
+        <span className="font-mono font-semibold text-black">{email}</span>
+        <span className="rounded-full bg-[#FFE97A] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-black">
+          {hasJwt ? "Signed JWT" : "Dev Header"}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="active-rbac-role" className="text-slate-400">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <label htmlFor="active-rbac-role" className="font-semibold text-neutral-600">
           Simulated Role:
         </label>
         <select
           id="active-rbac-role"
-          value={session.role}
-          onChange={(e) => onRoleSelect(e.target.value as ForemanRole)}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-white focus:border-indigo-500 focus:outline-none"
+          value={role}
+          onChange={(e) => handleRoleChange(e.target.value as ForemanRole)}
+          className="rounded-full border border-black/15 bg-white px-3 py-1 font-mono text-xs font-bold text-black focus:border-[#1860F0] focus:outline-none"
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>
@@ -72,7 +74,7 @@ export function SessionRoleBar({ onSessionChange }: { readonly onSessionChange?:
 
         <Link
           href="/team"
-          className="rounded-lg border border-indigo-500/40 bg-indigo-950/40 px-3 py-1 font-semibold text-indigo-200 transition hover:bg-indigo-900/60"
+          className="rounded-full bg-black px-3.5 py-1.5 font-bold text-white transition hover:bg-neutral-800"
         >
           Manage Team &amp; JWT &rarr;
         </Link>
