@@ -75,6 +75,25 @@ from foreman_cp.features.health.delivery.http.health_router import router as hea
 from foreman_cp.features.health.domain.usecases.impl.check_system_health_usecase_impl import (
     CheckSystemHealthUseCaseImpl,
 )
+from foreman_cp.features.notifications.data.repositories.httpx_notification_probe_impl import (
+    HttpxNotificationProbeRepositoryImpl,
+)
+from foreman_cp.features.notifications.data.repositories.notification_repository_impl import (
+    NotificationRepositoryImpl,
+)
+from foreman_cp.features.notifications.data.repositories.redis_notification_cache_impl import (
+    RedisNotificationCacheRepositoryImpl,
+)
+from foreman_cp.features.notifications.delivery.http.notification_router import (
+    router as notification_router,
+)
+from foreman_cp.features.notifications.domain.usecases.impl.notification_usecases_impl import (
+    CreateNotificationChannelUseCaseImpl,
+    DeleteNotificationChannelUseCaseImpl,
+    ListNotificationChannelsUseCaseImpl,
+    TestNotificationChannelUseCaseImpl,
+    UpdateNotificationChannelUseCaseImpl,
+)
 from foreman_cp.features.policies.data.repositories.opa_cli_rego_verifier_repository_impl import (
     OpaCliRegoVerifierRepositoryImpl,
 )
@@ -142,7 +161,7 @@ def create_app() -> FastAPI:
             token_generator=token_gen,
         )
         app.state.list_agents_use_case = ListAgentsUseCaseImpl(repository=agent_repo)
-        app.state.update_agent_status_use_case = UpdateAgentStatusUseCaseImpl(
+        app.state.update_agent_status_usecase = UpdateAgentStatusUseCaseImpl(
             repository=agent_repo,
             cache_repository=agent_cache_repo,
         )
@@ -203,6 +222,31 @@ def create_app() -> FastAPI:
             verifier=audit_verifier,
         )
 
+        notif_repo = NotificationRepositoryImpl(pg_pool=pg_pool)
+        notif_cache_repo = RedisNotificationCacheRepositoryImpl(redis_client=redis_client)
+        notif_probe_repo = HttpxNotificationProbeRepositoryImpl()
+        dashboard_url = f"http://localhost:{settings.dashboard_port}"
+        app.state.create_notification_channel_use_case = CreateNotificationChannelUseCaseImpl(
+            repository=notif_repo,
+            cache_repository=notif_cache_repo,
+        )
+        app.state.list_notification_channels_use_case = ListNotificationChannelsUseCaseImpl(
+            repository=notif_repo,
+        )
+        app.state.update_notification_channel_use_case = UpdateNotificationChannelUseCaseImpl(
+            repository=notif_repo,
+            cache_repository=notif_cache_repo,
+        )
+        app.state.delete_notification_channel_use_case = DeleteNotificationChannelUseCaseImpl(
+            repository=notif_repo,
+            cache_repository=notif_cache_repo,
+        )
+        app.state.test_notification_channel_use_case = TestNotificationChannelUseCaseImpl(
+            repository=notif_repo,
+            probe_repository=notif_probe_repo,
+            dashboard_url=dashboard_url,
+        )
+
         yield
 
         await redis_client.aclose()
@@ -229,6 +273,7 @@ def create_app() -> FastAPI:
     app.include_router(approval_router)
     app.include_router(budget_router)
     app.include_router(audit_router)
+    app.include_router(notification_router)
     return app
 
 
