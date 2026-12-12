@@ -128,7 +128,7 @@ test.describe("Foreman Governance Console E2E", () => {
         clauses: [
           {
             effect: "HOLD",
-            field_path: "amount",
+            field_path: "payload.amount",
             operator: ">",
             threshold_value: 5000,
             reason: "Payout amount exceeds 5000 threshold",
