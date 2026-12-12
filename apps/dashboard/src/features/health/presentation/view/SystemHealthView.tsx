@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useSystemHealthViewModel } from "@/features/health/presentation/viewmodel/useSystemHealthViewModel";
+import { SessionRoleBar } from "@/features/team/presentation/view/SessionRoleBar";
 
 const CUSTOMER_SCREENS = [
   { label: "1. Agent Inventory & Kill Switch", href: "/agents" },
@@ -11,6 +12,8 @@ const CUSTOMER_SCREENS = [
   { label: "3. Human Approvals Queue", href: "/approvals" },
   { label: "4. Spend & Budget Governance", href: "/budgets" },
   { label: "5. One-Click Audit Reports", href: "/audit" },
+  { label: "6. Approval Notifications", href: "/notifications" },
+  { label: "7. Team RBAC & KMS", href: "/team" },
 ] as const;
 
 export function SystemHealthView() {
@@ -36,7 +39,7 @@ export function SystemHealthView() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            All 5 Customer Screens Live · Control &amp; Data Plane Active
+            All 7 Governance Screens Live · Control &amp; Data Plane Active
           </span>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
             Foreman Governance Console
@@ -88,6 +91,8 @@ export function SystemHealthView() {
           </button>
         </div>
       </header>
+
+      <SessionRoleBar />
 
       {toast && (
         <div
@@ -152,7 +157,7 @@ export function SystemHealthView() {
 
       <section className="mt-10 rounded-xl border border-slate-800 bg-slate-900/40 p-6">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          Console Screens (5 Customer Views)
+          Console Screens
         </h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CUSTOMER_SCREENS.map((screen) => (

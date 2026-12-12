@@ -4,12 +4,12 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from cryptography.exceptions import InvalidTag
 
 from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import ProviderEnvelopeCipher
 from foreman_cp.core.security.key_wrapping_provider import (
     AwsKmsEnvelopeProvider,
     HashiCorpVaultTransitProvider,
-    KeyWrappingError,
     LocalMasterKeyProvider,
 )
 
@@ -32,7 +32,7 @@ async def test_local_master_key_provider_round_trip_and_aad_isolation() -> None:
     )
     assert decrypted == "sk_live_tenant_a_secret"
 
-    with pytest.raises(KeyWrappingError):
+    with pytest.raises(InvalidTag):
         await cipher.decrypt(tenant_b, env.encrypted_secret, env.wrapped_dek, env.iv)
 
 

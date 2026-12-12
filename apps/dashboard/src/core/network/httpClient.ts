@@ -1,3 +1,5 @@
+import { getForemanSession } from "@/core/auth/sessionStore";
+
 export interface HttpRequestOptions {
   readonly method?: "GET" | "POST" | "PATCH" | "DELETE";
   readonly headers?: Record<string, string>;
@@ -23,10 +25,19 @@ export async function requestJsonWithTimeout<T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const session = getForemanSession();
+  const provided = options.headers ?? {};
   const headers: Record<string, string> = {
     Accept: "application/json",
-    ...(options.headers ?? {}),
+    "X-Tenant-ID": session.tenantId,
+    "X-User-Role": session.role,
+    "X-User-Email": session.email,
+    ...provided,
   };
+
+  if (session.accessToken && !headers.Authorization) {
+    headers.Authorization = `Bearer ${session.accessToken}`;
+  }
 
   let serializedBody: string | undefined;
   if (options.body !== undefined) {

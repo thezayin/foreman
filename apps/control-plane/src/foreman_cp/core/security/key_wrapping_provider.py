@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 import httpx
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -59,6 +60,8 @@ class LocalMasterKeyProvider(KeyWrappingProvider):
         dek_ciphertext = wrapped_dek[12:]
         try:
             return self._master_aes.decrypt(dek_nonce, dek_ciphertext, aad)
+        except InvalidTag:
+            raise
         except Exception as exc:
             raise KeyWrappingError("Failed to unwrap DEK with local master key") from exc
 
