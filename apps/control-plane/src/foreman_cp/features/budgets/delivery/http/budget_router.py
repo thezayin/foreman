@@ -1,8 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.budgets.data.dtos.budget_dtos import (
     AgentBudgetSummaryResponseDto,
@@ -33,15 +35,15 @@ def get_update_agent_budget_use_case(request: Request) -> UpdateAgentBudgetUseCa
 
 SpendOverviewDep = Annotated[GetSpendOverviewUseCase, Depends(get_spend_overview_use_case)]
 UpdateBudgetDep = Annotated[UpdateAgentBudgetUseCase, Depends(get_update_agent_budget_use_case)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
 
 
 @router.get("/overview", response_model=TenantSpendOverviewResponseDto)
 async def get_spend_overview(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: SpendOverviewDep,
 ) -> TenantSpendOverviewResponseDto:
-    result = await use_case.execute(tenant_id)
+    result = await use_case.execute(principal.tenant_id)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -54,12 +56,12 @@ async def get_spend_overview(
 async def update_agent_budget(
     agent_id: UUID,
     body: UpdateAgentBudgetRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: UpdateBudgetDep,
 ) -> AgentBudgetSummaryResponseDto:
     result = await use_case.execute(
         UpdateAgentBudgetInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             agent_id=agent_id,
             daily_budget_usd=body.daily_budget_usd,
             monthly_budget_usd=body.monthly_budget_usd,

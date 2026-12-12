@@ -4,12 +4,18 @@ from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from foreman_cp.core.auth.jwt_verifier import JwtTokenVerifier, JwtVerificationError
+from foreman_cp.core.auth.jwt_verifier import (
+    JwtTokenVerifier,
+    JwtVerificationError,
+    JwtVerifierConfig,
+)
 from foreman_cp.core.auth.principal import VALID_ROLES, AuthenticatedPrincipal, Role
 
 
 def get_jwt_verifier(request: Request) -> JwtTokenVerifier:
-    verifier: JwtTokenVerifier = request.app.state.jwt_verifier
+    verifier: JwtTokenVerifier | None = getattr(request.app.state, "jwt_verifier", None)
+    if verifier is None:
+        return JwtTokenVerifier(JwtVerifierConfig())
     return verifier
 
 

@@ -1,8 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.agents.data.dtos.agent_dtos import (
     AgentResponseDto,
@@ -42,7 +44,11 @@ def get_update_agent_status_use_case(request: Request) -> UpdateAgentStatusUseCa
 RegisterAgentDep = Annotated[RegisterAgentUseCase, Depends(get_register_agent_use_case)]
 ListAgentsDep = Annotated[ListAgentsUseCase, Depends(get_list_agents_use_case)]
 UpdateStatusDep = Annotated[UpdateAgentStatusUseCase, Depends(get_update_agent_status_use_case)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
+KillSwitchPrincipalDep = Annotated[
+    AuthenticatedPrincipal,
+    Depends(require_roles("admin", "approver")),
+]
 
 
 @router.post(
@@ -52,12 +58,12 @@ TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
 )
 async def register_agent(
     body: CreateAgentRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: RegisterAgentDep,
 ) -> CreatedAgentResponseDto:
     result = await use_case.execute(
         RegisterAgentInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             name=body.name,
             team_name=body.team_name,
             description=body.description,
@@ -76,10 +82,10 @@ async def register_agent(
 
 @router.get("", response_model=list[AgentResponseDto])
 async def list_agents(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: ListAgentsDep,
 ) -> list[AgentResponseDto]:
-    result = await use_case.execute(tenant_id)
+    result = await use_case.execute(principal.tenant_id)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -92,12 +98,12 @@ async def list_agents(
 async def update_agent_status(
     agent_id: UUID,
     body: UpdateAgentStatusRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: UpdateStatusDep,
 ) -> AgentResponseDto:
     result = await use_case.execute(
         UpdateAgentStatusInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             agent_id=agent_id,
             status=body.status,
         )
@@ -115,12 +121,12 @@ async def update_agent_status(
 @router.post("/{agent_id}/kill-switch", response_model=AgentResponseDto)
 async def trigger_kill_switch(
     agent_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: KillSwitchPrincipalDep,
     use_case: UpdateStatusDep,
 ) -> AgentResponseDto:
     result = await use_case.execute(
         UpdateAgentStatusInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             agent_id=agent_id,
             status="kill_switched",
         )

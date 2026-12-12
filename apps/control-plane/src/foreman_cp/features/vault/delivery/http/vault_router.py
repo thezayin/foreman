@@ -1,8 +1,9 @@
 from typing import Annotated
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.vault.data.dtos.credential_dtos import (
     CreateCredentialRequestDto,
@@ -32,7 +33,7 @@ def get_list_credentials_use_case(request: Request) -> ListCredentialsUseCase:
 
 StoreCredentialDep = Annotated[StoreCredentialUseCase, Depends(get_store_credential_use_case)]
 ListCredentialsDep = Annotated[ListCredentialsUseCase, Depends(get_list_credentials_use_case)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
 
 
 @router.post(
@@ -42,12 +43,12 @@ TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
 )
 async def create_credential(
     body: CreateCredentialRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: StoreCredentialDep,
 ) -> CredentialResponseDto:
     result = await use_case.execute(
         StoreCredentialInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             name=body.name,
             provider=body.provider,
             plaintext_secret=body.plaintext_secret,
@@ -69,10 +70,10 @@ async def create_credential(
 
 @router.get("/credentials", response_model=list[CredentialResponseDto])
 async def list_credentials(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: ListCredentialsDep,
 ) -> list[CredentialResponseDto]:
-    result = await use_case.execute(tenant_id)
+    result = await use_case.execute(principal.tenant_id)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

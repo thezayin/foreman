@@ -1,8 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.notifications.data.dtos.notification_dtos import (
     CreateNotificationChannelRequestDto,
@@ -54,7 +56,11 @@ ListChannelsDep = Annotated[ListNotificationChannelsUseCase, Depends(get_list_ch
 UpdateChannelDep = Annotated[UpdateNotificationChannelUseCase, Depends(get_update_channel_uc)]
 DeleteChannelDep = Annotated[DeleteNotificationChannelUseCase, Depends(get_delete_channel_uc)]
 TestChannelDep = Annotated[TestNotificationChannelUseCase, Depends(get_test_channel_uc)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
+TestAlertPrincipalDep = Annotated[
+    AuthenticatedPrincipal,
+    Depends(require_roles("admin", "approver")),
+]
 
 
 @router.post(
@@ -64,12 +70,12 @@ TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
 )
 async def create_notification_channel(
     body: CreateNotificationChannelRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: CreateChannelDep,
 ) -> NotificationChannelResponseDto:
     result = await use_case.execute(
         CreateNotificationChannelInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             name=body.name,
             channel_type=body.channel_type,
             webhook_url=body.webhook_url,
@@ -87,10 +93,10 @@ async def create_notification_channel(
 
 @router.get("/channels", response_model=list[NotificationChannelResponseDto])
 async def list_notification_channels(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: ListChannelsDep,
 ) -> list[NotificationChannelResponseDto]:
-    result = await use_case.execute(tenant_id)
+    result = await use_case.execute(principal.tenant_id)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -103,12 +109,12 @@ async def list_notification_channels(
 async def update_notification_channel(
     channel_id: UUID,
     body: UpdateNotificationChannelRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: UpdateChannelDep,
 ) -> NotificationChannelResponseDto:
     result = await use_case.execute(
         UpdateNotificationChannelInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             channel_id=channel_id,
             name=body.name,
             webhook_url=body.webhook_url,
@@ -132,10 +138,10 @@ async def update_notification_channel(
 @router.delete("/channels/{channel_id}")
 async def delete_notification_channel(
     channel_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: DeleteChannelDep,
 ) -> dict[str, str | bool]:
-    result = await use_case.execute(tenant_id, channel_id)
+    result = await use_case.execute(principal.tenant_id, channel_id)
     if isinstance(result, Failure):
         code = (
             status.HTTP_404_NOT_FOUND
@@ -149,10 +155,10 @@ async def delete_notification_channel(
 @router.post("/channels/{channel_id}/test", response_model=NotificationTestResponseDto)
 async def test_notification_channel(
     channel_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: TestAlertPrincipalDep,
     use_case: TestChannelDep,
 ) -> NotificationTestResponseDto:
-    result = await use_case.execute(tenant_id, channel_id)
+    result = await use_case.execute(principal.tenant_id, channel_id)
     if isinstance(result, Failure):
         if result.error.code == "NOTIFICATION_CHANNEL_NOT_FOUND":
             raise HTTPException(

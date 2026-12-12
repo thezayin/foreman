@@ -1,8 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.approvals.data.dtos.approval_dtos import (
     ApprovalTicketResponseDto,
@@ -43,16 +45,19 @@ def get_reject_ticket_use_case(request: Request) -> RejectApprovalTicketUseCase:
 ListApprovalsDep = Annotated[ListApprovalTicketsUseCase, Depends(get_list_approvals_use_case)]
 ApproveTicketDep = Annotated[ApproveApprovalTicketUseCase, Depends(get_approve_ticket_use_case)]
 RejectTicketDep = Annotated[RejectApprovalTicketUseCase, Depends(get_reject_ticket_use_case)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+ApproverPrincipalDep = Annotated[
+    AuthenticatedPrincipal,
+    Depends(require_roles("admin", "approver")),
+]
 
 
 @router.get("", response_model=list[ApprovalTicketResponseDto])
 async def list_approval_tickets(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: ListApprovalsDep,
     status_filter: Annotated[ApprovalStatus | None, Query(alias="status")] = None,
 ) -> list[ApprovalTicketResponseDto]:
-    result = await use_case.execute(tenant_id, status_filter)
+    result = await use_case.execute(principal.tenant_id, status_filter)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -64,16 +69,17 @@ async def list_approval_tickets(
 @router.post("/{ticket_id}/approve", response_model=ApprovalTicketResponseDto)
 async def approve_ticket(
     ticket_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: ApproverPrincipalDep,
     use_case: ApproveTicketDep,
     body: DecideApprovalRequestDto | None = None,
 ) -> ApprovalTicketResponseDto:
     decision_body = body or DecideApprovalRequestDto()
+    reviewer = decision_body.reviewer_email or principal.email
     result = await use_case.execute(
         ApproveTicketInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             ticket_id=ticket_id,
-            reviewer_email=decision_body.reviewer_email,
+            reviewer_email=reviewer,
             comment=decision_body.comment,
         )
     )
@@ -100,16 +106,17 @@ async def approve_ticket(
 @router.post("/{ticket_id}/reject", response_model=ApprovalTicketResponseDto)
 async def reject_ticket(
     ticket_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: ApproverPrincipalDep,
     use_case: RejectTicketDep,
     body: DecideApprovalRequestDto | None = None,
 ) -> ApprovalTicketResponseDto:
     decision_body = body or DecideApprovalRequestDto()
+    reviewer = decision_body.reviewer_email or principal.email
     result = await use_case.execute(
         RejectTicketInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             ticket_id=ticket_id,
-            reviewer_email=decision_body.reviewer_email,
+            reviewer_email=reviewer,
             comment=decision_body.comment,
         )
     )

@@ -1,8 +1,10 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from foreman_cp.core.auth.principal import AuthenticatedPrincipal
+from foreman_cp.core.auth.rbac import CurrentPrincipalDep, require_roles
 from foreman_cp.core.result.result import Failure
 from foreman_cp.features.policies.data.dtos.policy_dtos import (
     CreatePolicyRequestDto,
@@ -52,7 +54,11 @@ CreatePolicyDep = Annotated[CreateAndCompilePolicyUseCase, Depends(get_create_po
 ListPoliciesDep = Annotated[ListPoliciesUseCase, Depends(get_list_policies_use_case)]
 PublishPolicyDep = Annotated[PublishPolicyVersionUseCase, Depends(get_publish_policy_use_case)]
 SimulatePolicyDep = Annotated[SimulatePolicyUseCase, Depends(get_simulate_policy_use_case)]
-TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
+AdminPrincipalDep = Annotated[AuthenticatedPrincipal, Depends(require_roles("admin"))]
+SimulatePrincipalDep = Annotated[
+    AuthenticatedPrincipal,
+    Depends(require_roles("admin", "approver", "auditor")),
+]
 
 
 @router.post(
@@ -62,12 +68,12 @@ TenantHeaderDep = Annotated[UUID, Header(alias="X-Tenant-ID")]
 )
 async def create_policy(
     body: CreatePolicyRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: CreatePolicyDep,
 ) -> PolicyResponseDto:
     result = await use_case.execute(
         CreatePolicyInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             name=body.name,
             description=body.description,
             enforcement_mode=body.enforcement_mode,
@@ -86,10 +92,10 @@ async def create_policy(
 
 @router.get("", response_model=list[PolicyResponseDto])
 async def list_policies(
-    tenant_id: TenantHeaderDep,
+    principal: CurrentPrincipalDep,
     use_case: ListPoliciesDep,
 ) -> list[PolicyResponseDto]:
-    result = await use_case.execute(tenant_id)
+    result = await use_case.execute(principal.tenant_id)
     if isinstance(result, Failure):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -105,12 +111,12 @@ async def list_policies(
 async def publish_policy_version(
     policy_id: UUID,
     version_id: UUID,
-    tenant_id: TenantHeaderDep,
+    principal: AdminPrincipalDep,
     use_case: PublishPolicyDep,
 ) -> PolicyResponseDto:
     result = await use_case.execute(
         PublishPolicyVersionInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             policy_id=policy_id,
             version_id=version_id,
         )
@@ -128,12 +134,12 @@ async def publish_policy_version(
 @router.post("/simulate", response_model=PolicySimulationResponseDto)
 async def simulate_policy(
     body: SimulatePolicyRequestDto,
-    tenant_id: TenantHeaderDep,
+    principal: SimulatePrincipalDep,
     use_case: SimulatePolicyDep,
 ) -> PolicySimulationResponseDto:
     result = await use_case.execute(
         SimulatePolicyInput(
-            tenant_id=tenant_id,
+            tenant_id=principal.tenant_id,
             english_prompt=body.english_prompt,
             compiled_rego=body.compiled_rego,
             clauses=[PolicyMapper.to_clause_entity(c) for c in body.clauses],

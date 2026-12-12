@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from foreman_cp.core.auth.jwt_verifier import JwtTokenVerifier, JwtVerifierConfig
 from foreman_cp.core.config.settings import get_settings
 from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
@@ -116,6 +117,16 @@ from foreman_cp.features.policies.domain.usecases.impl.publish_policy_version_us
 from foreman_cp.features.policies.domain.usecases.impl.simulate_policy_usecase_impl import (
     SimulatePolicyUseCaseImpl,
 )
+from foreman_cp.features.users.data.repositories.user_repository_impl import (
+    UserRepositoryImpl,
+)
+from foreman_cp.features.users.delivery.http.user_router import auth_router, users_router
+from foreman_cp.features.users.domain.usecases.impl.user_usecases_impl import (
+    CreateTenantUserUseCaseImpl,
+    DeleteTenantUserUseCaseImpl,
+    ListTenantUsersUseCaseImpl,
+    UpdateTenantUserRoleUseCaseImpl,
+)
 from foreman_cp.features.vault.data.repositories.vault_repository_impl import (
     VaultRepositoryImpl,
 )
@@ -130,6 +141,14 @@ from foreman_cp.features.vault.domain.usecases.impl.store_credential_usecase_imp
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    jwt_verifier = JwtTokenVerifier(
+        JwtVerifierConfig(
+            hs256_secret=settings.jwt_hs256_secret,
+            rsa_public_key_pem=settings.jwt_rsa_public_key_pem,
+            expected_issuer=settings.jwt_expected_issuer,
+            expected_audience=settings.jwt_expected_audience,
+        )
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -161,7 +180,7 @@ def create_app() -> FastAPI:
             token_generator=token_gen,
         )
         app.state.list_agents_use_case = ListAgentsUseCaseImpl(repository=agent_repo)
-        app.state.update_agent_status_usecase = UpdateAgentStatusUseCaseImpl(
+        app.state.update_agent_status_use_case = UpdateAgentStatusUseCaseImpl(
             repository=agent_repo,
             cache_repository=agent_cache_repo,
         )
@@ -247,6 +266,12 @@ def create_app() -> FastAPI:
             dashboard_url=dashboard_url,
         )
 
+        user_repo = UserRepositoryImpl(pg_pool=pg_pool)
+        app.state.create_user_use_case = CreateTenantUserUseCaseImpl(repository=user_repo)
+        app.state.list_users_use_case = ListTenantUsersUseCaseImpl(repository=user_repo)
+        app.state.update_user_role_use_case = UpdateTenantUserRoleUseCaseImpl(repository=user_repo)
+        app.state.delete_user_use_case = DeleteTenantUserUseCaseImpl(repository=user_repo)
+
         yield
 
         await redis_client.aclose()
@@ -257,6 +282,9 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.state.jwt_verifier = jwt_verifier
+    app.state.jwt_hs256_secret = settings.jwt_hs256_secret
+    app.state.allow_dev_header_auth = settings.allow_dev_header_auth
 
     app.add_middleware(
         CORSMiddleware,
@@ -267,6 +295,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(users_router)
     app.include_router(vault_router)
     app.include_router(agent_router)
     app.include_router(policy_router)

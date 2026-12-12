@@ -129,9 +129,8 @@ class JwtTokenVerifier:
             if int(nbf) - skew > now:
                 raise JwtVerificationError("JWT is not yet valid ('nbf')")
 
-        if self._config.expected_issuer:
-            if claims.get("iss") != self._config.expected_issuer:
-                raise JwtVerificationError("JWT issuer ('iss') mismatch")
+        if self._config.expected_issuer and claims.get("iss") != self._config.expected_issuer:
+            raise JwtVerificationError("JWT issuer ('iss') mismatch")
 
         if self._config.expected_audience:
             aud = claims.get("aud")

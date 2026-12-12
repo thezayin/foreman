@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://foreman_app:foreman_local_dev_pw@localhost:15432/foreman"
     redis_url: str = "redis://localhost:16379/0"
     local_vault_master_key: str = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+    jwt_hs256_secret: str = "foreman-local-dev-jwt-secret-change-in-prod"
+    jwt_rsa_public_key_pem: str | None = None
+    jwt_expected_issuer: str | None = None
+    jwt_expected_audience: str | None = None
+    allow_dev_header_auth: bool = True
 
 
 def get_settings() -> Settings:
