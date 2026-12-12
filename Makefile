@@ -1,4 +1,4 @@
-.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli check openapi dev
+.PHONY: help verify-env up down ps logs migrate psql psql-admin redis-cli check openapi dev prod-build prod-up prod-down
 
 help:
 	@echo "Foreman Workspace Commands:"
@@ -58,3 +58,12 @@ openapi:
 
 dev:
 	@./scripts/dev.sh
+
+prod-build:
+	@docker compose -f infra/docker/docker-compose.prod.yml build
+
+prod-up:
+	@docker compose -f infra/docker/docker-compose.prod.yml up -d --build
+
+prod-down:
+	@docker compose -f infra/docker/docker-compose.prod.yml down

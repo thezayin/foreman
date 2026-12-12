@@ -1,0 +1,135 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-foreman}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-foreman_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-foreman_admin_dev_pw}
+    volumes:
+      - foreman_prod_pgdata:/var/lib/postgresql/data
+      - ../local/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-foreman_admin} -d ${POSTGRES_DB:-foreman}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - foreman_prod_net
+
+  migrate:
+    image: postgres:16-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:-foreman_admin_dev_pw}
+    volumes:
+      - ../migrations:/migrations:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        for f in /migrations/*.sql; do
+          echo "Applying $$f..."
+          psql -v ON_ERROR_STOP=1 -h postgres -U "${POSTGRES_ADMIN_USER:-foreman_admin}" -d "${POSTGRES_DB:-foreman}" -f "$$f"
+        done
+    restart: "no"
+    networks:
+      - foreman_prod_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - foreman_prod_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - foreman_prod_net
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infra/docker/gateway.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATA_RESIDENCY_REGION: ${DATA_RESIDENCY_REGION:-eu-west-2}
+      GATEWAY_PORT: "8080"
+      DATABASE_URL: postgresql://foreman_app:foreman_local_dev_pw@postgres:5432/${POSTGRES_DB:-foreman}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_VAULT_MASTER_KEY: ${LOCAL_VAULT_MASTER_KEY:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      KMS_PROVIDER: ${KMS_PROVIDER:-local}
+      DASHBOARD_URL: http://localhost:3000
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - foreman_prod_net
+
+  control-plane:
+    build:
+      context: ../..
+      dockerfile: infra/docker/control-plane.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATA_RESIDENCY_REGION: ${DATA_RESIDENCY_REGION:-eu-west-2}
+      CONTROL_PLANE_PORT: "8000"
+      DASHBOARD_PORT: "3000"
+      DATABASE_URL: postgresql://foreman_app:foreman_local_dev_pw@postgres:5432/${POSTGRES_DB:-foreman}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_VAULT_MASTER_KEY: ${LOCAL_VAULT_MASTER_KEY:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      KMS_PROVIDER: ${KMS_PROVIDER:-local}
+      JWT_HS256_SECRET: ${JWT_HS256_SECRET:-foreman-local-dev-jwt-secret-change-in-prod}
+      ALLOW_DEV_HEADER_AUTH: ${ALLOW_DEV_HEADER_AUTH:-true}
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - foreman_prod_net
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/dashboard.Dockerfile
+      args:
+        NEXT_PUBLIC_GATEWAY_URL: http://localhost:8080
+        NEXT_PUBLIC_CONTROL_PLANE_URL: http://localhost:8000
+        NEXT_PUBLIC_DATA_RESIDENCY_REGION: ${DATA_RESIDENCY_REGION:-eu-west-2}
+        NEXT_PUBLIC_DEFAULT_TENANT_ID: 00000000-0000-0000-0000-000000000001
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - foreman_prod_net
+
+volumes:
+  foreman_prod_pgdata:
+  foreman_prod_redisdata:
+
+networks:
+  foreman_prod_net:
+    driver: bridge
