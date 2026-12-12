@@ -165,15 +165,19 @@ test.describe("Foreman Governance Console E2E", () => {
       },
     });
     expect(proxyRes.status()).toBe(202);
-    const holdBody = (await proxyRes.json()) as { ticket_id: string };
-    expect(holdBody.ticket_id).toBeTruthy();
+    const holdBody = (await proxyRes.json()) as {
+      error: { code: string; message: string };
+    };
+    expect(holdBody.error.code).toBe("POLICY_HOLD_REQUIRED");
 
     await page.goto("/approvals");
     await expect(
       page.getByRole("heading", { name: "Human Approvals Queue" }),
     ).toBeVisible();
 
-    const ticketCard = page.locator("article", { hasText: holdBody.ticket_id });
+    const ticketCard = page.locator("article", {
+      hasText: `e2e-idem-${suffix}`,
+    });
     await expect(ticketCard).toBeVisible();
     await ticketCard.getByRole("button", { name: "Approve & Replay Upstream" }).click();
 
