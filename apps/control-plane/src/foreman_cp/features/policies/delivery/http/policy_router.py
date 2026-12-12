@@ -39,7 +39,7 @@ def get_list_policies_use_case(request: Request) -> ListPoliciesUseCase:
 
 
 def get_publish_policy_use_case(request: Request) -> PublishPolicyVersionUseCase:
-    use_case: PublishPolicyVersionUseCase = request.app.state.publish_policy_use_case
+    use_case: PublishPolicyVersionUseCase = request.app.state.publish_policy_version_use_case
     return use_case
 
 
