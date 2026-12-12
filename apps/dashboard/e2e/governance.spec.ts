@@ -4,6 +4,7 @@ const TENANT_ID = "00000000-0000-0000-0000-000000000001";
 const CONTROL_PLANE_URL =
   process.env.NEXT_PUBLIC_CONTROL_PLANE_URL ?? "http://localhost:8000";
 const GATEWAY_URL = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8080";
+const UPSTREAM_URL = process.env.E2E_UPSTREAM_URL ?? "http://127.0.0.1:9999";
 
 test.describe("Foreman Governance Console E2E", () => {
   test("renders live telemetry and all 7 governance routes", async ({ page }) => {
@@ -66,7 +67,7 @@ test.describe("Foreman Governance Console E2E", () => {
     ).toBeVisible();
 
     await page.getByPlaceholder("e.g. Treasury Ops Slack").fill(channelName);
-    await page.locator("select").selectOption("hmac_webhook");
+    await page.locator("form select").selectOption("hmac_webhook");
     await page
       .locator('input[type="url"]')
       .fill(`http://127.0.0.1:9998/webhooks/e2e-${suffix}`);
@@ -97,7 +98,7 @@ test.describe("Foreman Governance Console E2E", () => {
         name: `e2e-stripe-${suffix}`,
         provider: "stripe",
         plaintext_secret: "sk_test_e2e_vaulted",
-        upstream_base_url: "http://127.0.0.1:9999",
+        upstream_base_url: UPSTREAM_URL,
       },
     });
     expect(credRes.ok()).toBeTruthy();

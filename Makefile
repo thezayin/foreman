@@ -60,13 +60,13 @@ dev:
 	@./scripts/dev.sh
 
 prod-build:
-	@docker compose -f infra/docker/docker-compose.prod.yml build
+	@docker compose -p foreman-prod -f infra/docker/docker-compose.prod.yml build
 
 prod-up:
-	@docker compose -f infra/docker/docker-compose.prod.yml up -d --build
+	@docker compose -p foreman-prod -f infra/docker/docker-compose.prod.yml up -d --build
 
 prod-down:
-	@docker compose -f infra/docker/docker-compose.prod.yml down
+	@docker compose -p foreman-prod -f infra/docker/docker-compose.prod.yml down
 
 test-e2e:
 	@./scripts/smoke_e2e.sh
