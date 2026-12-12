@@ -9,6 +9,7 @@ import (
 	"foreman/gateway/internal/core/result"
 	"foreman/gateway/internal/core/security"
 	budgetentities "foreman/gateway/internal/features/budgets/domain/entities"
+	notifentities "foreman/gateway/internal/features/notifications/domain/entities"
 	policyentities "foreman/gateway/internal/features/policy_eval/domain/entities"
 	"foreman/gateway/internal/features/proxy/domain/entities"
 	"foreman/gateway/internal/features/proxy/domain/usecases/impl"
@@ -109,6 +110,39 @@ func (m *mockSSRFGuard) ValidateTargetURL(_ string) error {
 	return m.err
 }
 
+type mockChannelStore struct {
+	channels []notifentities.NotificationChannel
+	err      error
+}
+
+func (m *mockChannelStore) ListEnabledChannels(
+	_ context.Context,
+	_ string,
+) ([]notifentities.NotificationChannel, error) {
+	return m.channels, m.err
+}
+
+type mockNotificationDispatcher struct {
+	asyncDispatches []notifentities.HoldNotificationEvent
+	lastChannels    []notifentities.NotificationChannel
+}
+
+func (m *mockNotificationDispatcher) DispatchHoldEvent(
+	_ context.Context,
+	_ []notifentities.NotificationChannel,
+	_ notifentities.HoldNotificationEvent,
+) error {
+	return nil
+}
+
+func (m *mockNotificationDispatcher) DispatchHoldEventAsync(
+	channels []notifentities.NotificationChannel,
+	event notifentities.HoldNotificationEvent,
+) {
+	m.lastChannels = channels
+	m.asyncDispatches = append(m.asyncDispatches, event)
+}
+
 func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 	ctx := context.Background()
 	credID := "cred-123"
@@ -144,6 +178,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			&mockResolveCredUC{},
 			&mockEvalPolicyUC{},
 			&mockCheckBudgetUC{},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{Method: "POST", Path: "/v1/payouts"})
@@ -170,6 +207,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 			credUC,
 			&mockEvalPolicyUC{},
 			&mockCheckBudgetUC{},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -208,6 +248,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 					BlockReason:      "Daily budget cap exceeded",
 				}),
 			},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -246,6 +289,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 				}),
 			},
 			&mockCheckBudgetUC{},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -265,10 +311,23 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 		}
 	})
 
-	t.Run("creates approval ticket and returns POLICY_HOLD_REQUIRED on HOLD", func(t *testing.T) {
+	t.Run("creates approval ticket and dispatches HOLD notifications", func(t *testing.T) {
 		auditRepo := &mockAuditRepo{}
 		ticketRepo := &mockTicketRepo{res: result.Success("ticket-abc")}
 		forwarder := &mockForwarderRepo{}
+		channelStore := &mockChannelStore{
+			channels: []notifentities.NotificationChannel{
+				{
+					ID:          "ch-slack-1",
+					TenantID:    "tenant-1",
+					Name:        "Finance Slack",
+					ChannelType: notifentities.ChannelTypeSlackWebhook,
+					WebhookURL:  "https://hooks.slack.com/services/T000/B000/XXX",
+					Enabled:     true,
+				},
+			},
+		}
+		notifDispatcher := &mockNotificationDispatcher{}
 
 		uc := impl.NewProxyAgentRequestUseCaseImpl(
 			security.NewSha256TokenHasher(),
@@ -286,6 +345,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 				}),
 			},
 			&mockCheckBudgetUC{},
+			channelStore,
+			notifDispatcher,
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -307,6 +369,13 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 		if len(auditRepo.events) != 1 || auditRepo.events[0].Decision != "HOLD" {
 			t.Fatalf("expected 1 HOLD audit event, got %+v", auditRepo.events)
 		}
+		if len(notifDispatcher.asyncDispatches) != 1 {
+			t.Fatalf("expected 1 async HOLD notification dispatch, got %d", len(notifDispatcher.asyncDispatches))
+		}
+		dispatched := notifDispatcher.asyncDispatches[0]
+		if dispatched.TicketID != "ticket-abc" || dispatched.AgentName != "treasury-bot" || dispatched.DashboardURL != "http://localhost:3000" {
+			t.Fatalf("unexpected HOLD notification payload: %+v", dispatched)
+		}
 	})
 
 	t.Run("blocks request when target fails SSRF guard", func(t *testing.T) {
@@ -325,6 +394,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 				res: result.Success(policyentities.PolicyDecisionEntity{Decision: "ALLOW"}),
 			},
 			&mockCheckBudgetUC{},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{
@@ -361,6 +433,9 @@ func TestProxyAgentRequestUseCaseImpl(t *testing.T) {
 				res: result.Success(policyentities.PolicyDecisionEntity{Decision: "ALLOW"}),
 			},
 			&mockCheckBudgetUC{},
+			&mockChannelStore{},
+			&mockNotificationDispatcher{},
+			"http://localhost:3000",
 		)
 
 		got := uc.Execute(ctx, entities.ProxyRequestEntity{

@@ -22,6 +22,7 @@ import (
 	healthrepo "foreman/gateway/internal/features/health/data/repositories"
 	healthhttp "foreman/gateway/internal/features/health/delivery/http"
 	healthuc "foreman/gateway/internal/features/health/domain/usecases/impl"
+	notifrepo "foreman/gateway/internal/features/notifications/data/repositories"
 	policyrepo "foreman/gateway/internal/features/policy_eval/data/repositories"
 	policyuc "foreman/gateway/internal/features/policy_eval/domain/usecases/impl"
 	proxyrepo "foreman/gateway/internal/features/proxy/data/repositories"
@@ -89,6 +90,9 @@ func main() {
 	policyEngineRepo := policyrepo.NewOpaRegoEngineRepositoryImpl()
 	evalPolicyUseCase := policyuc.NewEvaluateRequestPolicyUseCaseImpl(policyBundleRepo, policyEngineRepo)
 
+	notifChannelStore := notifrepo.NewCachedNotificationChannelStore(pgPool, redisClient)
+	notifDispatcher := notifrepo.NewHTTPNotificationDispatcher(nil, logger)
+
 	agentAuthRepo := proxyrepo.NewAgentAuthRepositoryImpl(pgPool, redisClient)
 	auditLogRepo := proxyrepo.NewAuditLogRepositoryImpl(pgPool)
 	ticketRepo := proxyrepo.NewApprovalTicketRepositoryImpl(pgPool, cipher)
@@ -103,6 +107,9 @@ func main() {
 		resolveCredentialUseCase,
 		evalPolicyUseCase,
 		checkBudgetUseCase,
+		notifChannelStore,
+		notifDispatcher,
+		cfg.DashboardURL,
 	)
 	proxyHandler := proxyhttp.NewProxyHandler(proxyUseCase)
 

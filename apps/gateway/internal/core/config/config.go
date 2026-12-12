@@ -13,6 +13,7 @@ type Config struct {
 	DatabaseURL         string
 	RedisURL            string
 	LocalVaultMasterKey string
+	DashboardURL        string
 }
 
 func Load() Config {
@@ -26,6 +27,7 @@ func Load() Config {
 		DatabaseURL:         getEnv("DATABASE_URL", "postgresql://foreman_app:foreman_local_dev_pw@localhost:15432/foreman"),
 		RedisURL:            getEnv("REDIS_URL", "redis://localhost:16379/0"),
 		LocalVaultMasterKey: getEnv("LOCAL_VAULT_MASTER_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="),
+		DashboardURL:        getEnv("DASHBOARD_URL", "http://localhost:3000"),
 	}
 }
 

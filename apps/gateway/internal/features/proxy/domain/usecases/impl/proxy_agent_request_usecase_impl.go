@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -12,6 +13,8 @@ import (
 	budgetentities "foreman/gateway/internal/features/budgets/domain/entities"
 	budgeterrors "foreman/gateway/internal/features/budgets/domain/errors"
 	budgetuc "foreman/gateway/internal/features/budgets/domain/usecases"
+	notifentities "foreman/gateway/internal/features/notifications/domain/entities"
+	notifrepos "foreman/gateway/internal/features/notifications/domain/repositories"
 	policyentities "foreman/gateway/internal/features/policy_eval/domain/entities"
 	policyerrors "foreman/gateway/internal/features/policy_eval/domain/errors"
 	policyuc "foreman/gateway/internal/features/policy_eval/domain/usecases"
@@ -23,15 +26,18 @@ import (
 )
 
 type ProxyAgentRequestUseCaseImpl struct {
-	tokenHasher   security.TokenHasher
-	ssrfGuard     security.SSRFGuard
-	authRepo      repositories.AgentAuthRepository
-	auditRepo     repositories.AuditLogRepository
-	ticketRepo    repositories.ApprovalTicketRepository
-	forwarderRepo repositories.UpstreamForwarderRepository
-	resolveCredUC vaultuc.ResolveCredentialUseCase
-	evalPolicyUC  policyuc.EvaluateRequestPolicyUseCase
-	checkBudgetUC budgetuc.CheckAgentBudgetUseCase
+	tokenHasher     security.TokenHasher
+	ssrfGuard       security.SSRFGuard
+	authRepo        repositories.AgentAuthRepository
+	auditRepo       repositories.AuditLogRepository
+	ticketRepo      repositories.ApprovalTicketRepository
+	forwarderRepo   repositories.UpstreamForwarderRepository
+	resolveCredUC   vaultuc.ResolveCredentialUseCase
+	evalPolicyUC    policyuc.EvaluateRequestPolicyUseCase
+	checkBudgetUC   budgetuc.CheckAgentBudgetUseCase
+	channelStore    notifrepos.NotificationChannelStore
+	notifDispatcher notifrepos.NotificationDispatcher
+	dashboardURL    string
 }
 
 func NewProxyAgentRequestUseCaseImpl(
@@ -44,17 +50,23 @@ func NewProxyAgentRequestUseCaseImpl(
 	resolveCredUC vaultuc.ResolveCredentialUseCase,
 	evalPolicyUC policyuc.EvaluateRequestPolicyUseCase,
 	checkBudgetUC budgetuc.CheckAgentBudgetUseCase,
+	channelStore notifrepos.NotificationChannelStore,
+	notifDispatcher notifrepos.NotificationDispatcher,
+	dashboardURL string,
 ) usecases.ProxyAgentRequestUseCase {
 	return &ProxyAgentRequestUseCaseImpl{
-		tokenHasher:   tokenHasher,
-		ssrfGuard:     ssrfGuard,
-		authRepo:      authRepo,
-		auditRepo:     auditRepo,
-		ticketRepo:    ticketRepo,
-		forwarderRepo: forwarderRepo,
-		resolveCredUC: resolveCredUC,
-		evalPolicyUC:  evalPolicyUC,
-		checkBudgetUC: checkBudgetUC,
+		tokenHasher:     tokenHasher,
+		ssrfGuard:       ssrfGuard,
+		authRepo:        authRepo,
+		auditRepo:       auditRepo,
+		ticketRepo:      ticketRepo,
+		forwarderRepo:   forwarderRepo,
+		resolveCredUC:   resolveCredUC,
+		evalPolicyUC:    evalPolicyUC,
+		checkBudgetUC:   checkBudgetUC,
+		channelStore:    channelStore,
+		notifDispatcher: notifDispatcher,
+		dashboardURL:    dashboardURL,
 	}
 }
 
@@ -218,7 +230,7 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 		if idemKey == "" {
 			idemKey = uuid.NewString()
 		}
-		summaryBytes, _ := json.Marshal(map[string]any{
+		summaryMap := map[string]any{
 			"agent_name":         agent.Name,
 			"team_name":          agent.TeamName,
 			"method":             req.Method,
@@ -226,7 +238,8 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			"tool_name":          toolName,
 			"estimated_cost_usd": budgetCheck.EstimatedCostUSD,
 			"reasons":            decision.Reasons,
-		})
+		}
+		summaryBytes, _ := json.Marshal(summaryMap)
 
 		ticketRes := u.ticketRepo.CreatePendingTicket(ctx, entities.CreateApprovalTicketInput{
 			TenantID:          agent.TenantID,
@@ -258,6 +271,26 @@ func (u *ProxyAgentRequestUseCaseImpl) Execute(
 			EstimatedCostUSD: budgetCheck.EstimatedCostUSD,
 			PayloadJSON:      string(metaPayload),
 		})
+
+		if u.channelStore != nil && u.notifDispatcher != nil {
+			if channels, chErr := u.channelStore.ListEnabledChannels(ctx, agent.TenantID); chErr == nil && len(channels) > 0 {
+				u.notifDispatcher.DispatchHoldEventAsync(channels, notifentities.HoldNotificationEvent{
+					TicketID:     ticketRes.Value,
+					TenantID:     agent.TenantID,
+					AgentID:      agent.ID,
+					AgentName:    agent.Name,
+					TargetSystem: cred.Provider,
+					ToolName:     toolName,
+					HTTPMethod:   req.Method,
+					RequestPath:  req.Path,
+					Reasons:      decision.Reasons,
+					Summary:      summaryMap,
+					DashboardURL: u.dashboardURL,
+					OccurredAt:   time.Now().UTC(),
+				})
+			}
+		}
+
 		return result.Failure[entities.ProxyResponseEntity](holdErr)
 	}
 
