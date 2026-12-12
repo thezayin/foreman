@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 from uuid import UUID
@@ -117,17 +118,17 @@ class HashiCorpVaultTransitProvider(KeyWrappingProvider):
             raise KeyWrappingError("Vault Transit decrypt response missing plaintext")
         return base64.b64decode(plaintext_b64.encode("ascii"))
 
-    async def _post_vault(self, url: str, payload: dict[str, str]) -> dict[str, object]:
+    async def _post_vault(self, url: str, payload: Mapping[str, str]) -> dict[str, object]:
         headers = {
             "X-Vault-Token": self._vault_token,
             "Content-Type": "application/json",
         }
         try:
             if self._client is not None:
-                resp = await self._client.post(url, json=payload, headers=headers)
+                resp = await self._client.post(url, json=dict(payload), headers=headers)
             else:
                 async with httpx.AsyncClient(timeout=8.0) as client:
-                    resp = await client.post(url, json=payload, headers=headers)
+                    resp = await client.post(url, json=dict(payload), headers=headers)
         except httpx.HTTPError as exc:
             raise KeyWrappingError(f"Vault Transit HTTP error: {exc}") from exc
 
@@ -135,9 +136,12 @@ class HashiCorpVaultTransitProvider(KeyWrappingProvider):
             raise KeyWrappingError(f"Vault Transit returned HTTP {resp.status_code}")
 
         parsed = resp.json()
-        if not isinstance(parsed, dict) or not isinstance(parsed.get("data"), dict):
+        if not isinstance(parsed, dict):
+            raise KeyWrappingError("Vault Transit response must be a JSON object")
+        data_obj = parsed.get("data")
+        if not isinstance(data_obj, dict):
             raise KeyWrappingError("Vault Transit response missing 'data' object")
-        return parsed["data"]
+        return {str(k): v for k, v in data_obj.items()}
 
 
 def _hmac_sha256(key: bytes, message: str) -> bytes:
@@ -179,7 +183,7 @@ class AwsKmsEnvelopeProvider(KeyWrappingProvider):
         return "aws_kms"
 
     async def wrap_dek(self, tenant_id: UUID, plaintext_dek: bytes) -> bytes:
-        body = {
+        body: dict[str, object] = {
             "KeyId": self._key_id,
             "Plaintext": base64.b64encode(plaintext_dek).decode("ascii"),
             "EncryptionContext": {"tenant_id": str(tenant_id)},
@@ -191,7 +195,7 @@ class AwsKmsEnvelopeProvider(KeyWrappingProvider):
         return base64.b64decode(blob_b64.encode("ascii"))
 
     async def unwrap_dek(self, tenant_id: UUID, wrapped_dek: bytes) -> bytes:
-        body = {
+        body: dict[str, object] = {
             "KeyId": self._key_id,
             "CiphertextBlob": base64.b64encode(wrapped_dek).decode("ascii"),
             "EncryptionContext": {"tenant_id": str(tenant_id)},
@@ -202,8 +206,8 @@ class AwsKmsEnvelopeProvider(KeyWrappingProvider):
             raise KeyWrappingError("AWS KMS Decrypt response missing Plaintext")
         return base64.b64decode(plain_b64.encode("ascii"))
 
-    async def _call_kms(self, target: str, payload: dict[str, object]) -> dict[str, object]:
-        raw_body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    async def _call_kms(self, target: str, payload: Mapping[str, object]) -> dict[str, object]:
+        raw_body = json.dumps(dict(payload), separators=(",", ":")).encode("utf-8")
         headers = self._sign_sigv4(target=target, raw_body=raw_body)
         try:
             if self._client is not None:
@@ -228,7 +232,7 @@ class AwsKmsEnvelopeProvider(KeyWrappingProvider):
         parsed = resp.json()
         if not isinstance(parsed, dict):
             raise KeyWrappingError("AWS KMS returned non-object JSON payload")
-        return parsed
+        return {str(k): v for k, v in parsed.items()}
 
     def _sign_sigv4(self, *, target: str, raw_body: bytes) -> dict[str, str]:
         now = datetime.now(UTC)
