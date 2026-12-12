@@ -106,6 +106,12 @@ export function SpendGovernanceView() {
           >
             Audit Reports
           </Link>
+          <Link
+            href="/notifications"
+            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 transition hover:border-slate-500 hover:text-white"
+          >
+            Notifications
+          </Link>
           <button
             type="button"
             onClick={() => dispatch({ type: "LOAD_SPEND_OVERVIEW" })}
