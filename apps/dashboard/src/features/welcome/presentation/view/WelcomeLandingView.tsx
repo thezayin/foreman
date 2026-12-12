@@ -1,187 +1,219 @@
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 
-const ENTERPRISE_LOGOS = [
-  "MERIDIAN TREASURY",
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const TRUST_BRANDS = [
+  "MERIDIAN",
   "VECTRA CLOUD",
-  "NORTHSTAR LABS",
+  "NORTHSTAR",
   "KESTREL PAY",
-  "AURELIA HEALTH",
-  "HALCYON CAPITAL",
+  "AURELIA",
+  "HALCYON",
+  "STRATOS AI",
+  "VERIDIAN",
 ];
 
-const DEPLOYMENT_TIERS = [
+const PRICING_PLANS = [
   {
-    name: "Self-Hosted OSS",
-    badge: "Most popular",
+    name: "Free",
+    tag: null,
     price: "$0",
-    period: "/month",
-    quota: "Unlimited agents & policies",
-    detail: "Docker Compose & Kubernetes ready · Local AES-256-GCM vault",
-    ctaLabel: "Open Live Console",
-    ctaHref: "/",
-    highlighted: false,
+    unit: "/month",
+    primaryMetric: "5,000",
+    primarySub: "proxied tool calls/month",
+    secondarySub: "Up to 3 agents · Local AES-256-GCM vault",
+    ctaText: "Get started",
+    href: "/",
+    featured: false,
   },
   {
-    name: "Growth",
-    badge: "Teams",
-    price: "$49",
-    period: "/month",
-    quota: "Up to 25 active agents",
-    detail: "Managed control plane · Slack & HMAC webhook approvals",
-    ctaLabel: "Launch Console",
-    ctaHref: "/agents",
-    highlighted: false,
+    name: "Starter",
+    tag: null,
+    price: "$29",
+    unit: "/month",
+    primaryMetric: "50,000",
+    primarySub: "proxied tool calls/month",
+    secondarySub: "No daily rate cap · Slack & webhook alerts",
+    ctaText: "Get started",
+    href: "/agents",
+    featured: false,
   },
   {
-    name: "Business",
-    badge: "Recommended",
+    name: "Essential",
+    tag: "Most popular",
+    price: "$79",
+    unit: "/month",
+    primaryMetric: "250,000",
+    primarySub: "proxied tool calls/month",
+    secondarySub: "Plain-English Policy Studio & RBAC roles",
+    ctaText: "Get started",
+    href: "/policies",
+    featured: true,
+  },
+  {
+    name: "Premium",
+    tag: null,
     price: "$199",
-    period: "/month",
-    quota: "Up to 150 active agents",
-    detail: "Multi-approver RBAC · 90-day tamper-evident audit retention",
-    ctaLabel: "Configure Policies",
-    ctaHref: "/policies",
-    highlighted: true,
+    unit: "/month",
+    primaryMetric: "1,000,000",
+    primarySub: "proxied tool calls/month",
+    secondarySub: "SHA-256 audit export & budget hard caps",
+    ctaText: "Get started",
+    href: "/audit",
+    featured: false,
   },
   {
-    name: "Scale",
-    badge: "High throughput",
-    price: "$499",
-    period: "/month",
-    quota: "Unlimited proxy throughput",
-    detail: "Dedicated Go data-plane replicas · Atomic Redis spend caps",
-    ctaLabel: "Review Budgets",
-    ctaHref: "/budgets",
-    highlighted: false,
-  },
-  {
-    name: "Enterprise",
-    badge: "Regulated",
+    name: "Custom",
+    tag: null,
     price: "Custom",
-    period: "upon request",
-    quota: "AWS KMS & Vault Transit",
-    detail: "PostgreSQL RLS tenant isolation · EU/UK data residency & SLA",
-    ctaLabel: "Inspect Security",
-    ctaHref: "/team",
-    highlighted: false,
+    unit: "Upon request",
+    primaryMetric: "Unlimited",
+    primarySub: "AWS KMS, Vault Transit & PostgreSQL RLS",
+    secondarySub: "Dedicated EU/UK residency & white-glove onboarding",
+    ctaText: "Inspect security",
+    href: "/team",
+    featured: false,
   },
+];
+
+const REVIEW_BADGES = [
+  { score: "4.9 / 5", count: "120+ reviews", source: "Platform Engineering" },
+  { score: "4.8 / 5", count: "250+ reviews", source: "Security & Risk" },
+  { score: "4.9 / 5", count: "500+ deployments", source: "AI Infrastructure" },
 ];
 
 export function WelcomeLandingView() {
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href="/welcome" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-mono text-sm font-bold text-white shadow-sm">
-              F
+    <div className={`${jakarta.className} min-h-screen bg-white text-black selection:bg-[#FFE97A] selection:text-black`}>
+      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1180px] items-center justify-between px-6 py-4">
+          <Link href="/welcome" className="group flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#857AEB] text-white shadow-xs transition group-hover:bg-[#1860F0]">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="h-4 w-4"
+              >
+                <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                <rect x="13" y="13" width="7" height="7" rx="1.5" />
+                <path d="M11 7.5h3.5A2 2 0 0 1 16.5 9.5V13" />
+              </svg>
             </span>
-            <span className="text-lg font-bold tracking-tight text-slate-950">
-              Foreman
-            </span>
-            <span className="hidden rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 sm:inline-block">
-              AI Agent Governance
+            <span className="text-[22px] font-extrabold tracking-tight text-black lowercase">
+              foreman
             </span>
           </Link>
 
           <Link
             href="/"
-            className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-amber-300"
+            className="rounded-full bg-[#1860F0] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#124ec7]"
           >
-            Launch Console
+            Try for free
           </Link>
         </div>
       </header>
 
-      <section className="border-b border-slate-100 bg-gradient-to-b from-indigo-50/60 via-white to-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-12 lg:py-24">
+      <section className="overflow-hidden pt-12 pb-16 lg:pt-20 lg:pb-24">
+        <div className="mx-auto grid max-w-[1180px] items-center gap-12 px-6 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-              Vendor-Neutral Proxy &amp; Policy Control Plane
-            </span>
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl sm:leading-[1.12]">
-              The governance layer to control, approve, and audit every AI agent action
+            <h1 className="text-[40px] leading-[1.1] font-extrabold tracking-[-0.03em] text-black sm:text-[52px]">
+              The best governance platform to control, approve, and audit your AI agents
             </h1>
-            <p className="mt-5 text-lg leading-relaxed text-slate-600">
-              Foreman sits inline between your agents and external APIs—enforcing plain-English
-              OPA policies, injecting vaulted credentials at the edge, and recording a
-              tamper-evident SHA-256 trail on every call.
+            <p className="mt-5 max-w-xl text-lg leading-[1.6] text-neutral-600">
+              Foreman helps you enforce plain-English policies, inject vaulted credentials, and
+              approve high-risk actions – so every agent call is safe by default.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/"
-                className="rounded-lg bg-amber-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-300"
+                className="rounded-full bg-[#1860F0] px-7 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#124ec7]"
               >
-                Open Live Console
+                Start Free Console
               </Link>
               <Link
                 href="/policies"
-                className="rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+                className="rounded-full border-2 border-black bg-white px-7 py-3 text-sm font-bold text-black transition hover:bg-neutral-100"
               >
-                Try Policy Studio
+                Open Policy Studio
               </Link>
             </div>
-
-            <p className="mt-4 text-xs text-slate-500">
-              Works with OpenAI, Anthropic, MCP servers, Stripe, and custom REST tools · Zero
-              agent code rewrite
-            </p>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 p-5 text-slate-100 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                  <span className="ml-2 font-mono text-xs text-slate-400">
-                    foreman-gateway · POST /v1/proxy/v1/payouts
-                  </span>
-                </div>
-                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
-                  ENFORCING
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3 font-mono text-xs">
-                <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">create_payout · $250.00</span>
-                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
-                      200 ALLOW
+            <div className="relative rounded-[28px] bg-[#B7A8FF] p-6 sm:p-8">
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-[0_20px_50px_rgba(0,0,0,0.12)]">
+                <div className="flex items-center justify-between border-b border-neutral-100 pb-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#857AEB]" />
+                    <span className="text-xs font-bold text-black">
+                      Live Gateway Enforcement
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-slate-400">
-                    Vault credential <code className="text-indigo-300">stripe_prod</code>{" "}
-                    injected in memory · Budget remaining: $475.00
-                  </p>
+                  <span className="rounded-full bg-[#FFE97A] px-3 py-0.5 text-[11px] font-extrabold text-black">
+                    eu-west-2 · &lt;5ms
+                  </span>
                 </div>
 
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-amber-100">create_payout · $7,500.00</span>
-                    <span className="rounded bg-amber-400 px-2 py-0.5 font-bold text-slate-950">
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center justify-between rounded-xl border border-neutral-200/90 bg-neutral-50/70 p-3.5">
+                    <div>
+                      <p className="text-xs font-bold text-black">
+                        stripe.create_payout · $250.00
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-neutral-500">
+                        Vault key injected · Daily spend $1.20 / $50.00
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-extrabold text-emerald-900">
+                      ALLOW
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border-2 border-[#857AEB] bg-[#F5F3FF] p-3.5">
+                    <div>
+                      <p className="text-xs font-bold text-black">
+                        stripe.create_payout · $7,500.00
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-neutral-600">
+                        Paused for human sign-off · AES-256-GCM sealed
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#FFE97A] px-3 py-1 text-[11px] font-extrabold text-black">
                       202 HOLD
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-amber-200/90">
-                    Rule matched: <em>&ldquo;Hold payouts exceeding $5,000&rdquo;</em> · Awaiting
-                    human approval replay
-                  </p>
-                </div>
 
-                <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-rose-100">mcp.call(&ldquo;drop_database&rdquo;)</span>
-                    <span className="rounded bg-rose-500 px-2 py-0.5 font-bold text-white">
-                      403 BLOCK
+                  <div className="flex items-center justify-between rounded-xl border border-neutral-200/90 bg-white p-3.5">
+                    <div>
+                      <p className="text-xs font-bold text-black">
+                        mcp.drop_database(&ldquo;users&rdquo;)
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-neutral-500">
+                        Blocked before upstream · Recorded to SHA-256 chain
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-black px-3 py-1 text-[11px] font-extrabold text-white">
+                      BLOCK
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] text-rose-200/90">
-                    Blocked before upstream socket · Logged to SHA-256 audit chain
-                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white/95 px-4 py-3 shadow-sm">
+                  <p className="text-[11px] font-semibold text-neutral-500">Vault Leakage</p>
+                  <p className="mt-0.5 text-base font-extrabold text-black">0 Secrets Exposed</p>
+                </div>
+                <div className="rounded-xl bg-[#FFE97A] px-4 py-3 shadow-sm">
+                  <p className="text-[11px] font-semibold text-black/70">Audit Integrity</p>
+                  <p className="mt-0.5 text-base font-extrabold text-black">SHA-256 Verified</p>
                 </div>
               </div>
             </div>
@@ -189,16 +221,16 @@ export function WelcomeLandingView() {
         </div>
       </section>
 
-      <section className="border-b border-slate-200 bg-slate-50/80 py-8">
-        <div className="mx-auto max-w-6xl px-6">
-          <p className="text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Engineered for high-compliance engineering &amp; finance teams
+      <section className="border-y border-neutral-100 bg-[#FAFAFC] py-10">
+        <div className="mx-auto max-w-[1180px] px-6">
+          <p className="text-center text-sm font-semibold text-neutral-500">
+            Built for engineering, security, and treasury teams deploying autonomous agents
           </p>
-          <div className="mt-5 grid grid-cols-2 items-center justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {ENTERPRISE_LOGOS.map((brand) => (
+          <div className="mt-6 grid grid-cols-2 items-center justify-items-center gap-6 sm:grid-cols-4 lg:grid-cols-8">
+            {TRUST_BRANDS.map((brand) => (
               <span
                 key={brand}
-                className="rounded-md border border-slate-200/80 bg-white px-3.5 py-2 font-mono text-xs font-bold tracking-wider text-slate-500"
+                className="text-xs font-extrabold tracking-[0.14em] text-neutral-400 transition hover:text-black"
               >
                 {brand}
               </span>
@@ -207,60 +239,145 @@ export function WelcomeLandingView() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100 font-mono text-sm font-bold text-indigo-700">
-              01
-            </span>
-            <h3 className="mt-4 text-lg font-bold text-slate-950">
-              Author guardrails without Rego boilerplate
+      <section className="mx-auto max-w-[1180px] px-6 py-20">
+        <div className="grid gap-10 md:grid-cols-3">
+          <div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#B7A8FF]/35 text-[#1860F0]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-5 w-5">
+                <path d="M12 3l8 4v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z" />
+              </svg>
+            </div>
+            <h3 className="mt-5 text-xl font-extrabold tracking-tight text-black">
+              Author and launch guardrails without friction
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Write rules in plain English, test them against sample payloads in dry-run
-              simulation, and sync compiled OPA bundles to Redis in one click.
+            <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-600">
+              Create and enforce OPA policies fast with plain-English rule compilation,
+              dry-run payload simulation, and instant Redis sync across workers.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 font-mono text-sm font-bold text-amber-800">
-              02
-            </span>
-            <h3 className="mt-4 text-lg font-bold text-slate-950">
-              Pause risky actions for human sign-off
+          <div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFE97A] text-black">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-5 w-5">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
+            <h3 className="mt-5 text-xl font-extrabold tracking-tight text-black">
+              Pause high-stakes actions for human sign-off
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Intercept high-value transfers or writes with HTTP 202 HOLD, alert operators via
-              signed webhooks, and replay approved requests idempotently.
+            <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-600">
+              Intercept sensitive payouts or writes using HTTP 202 HOLD, alert reviewers via
+              HMAC webhooks, and replay approved requests once upstream.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 font-mono text-sm font-bold text-emerald-800">
-              03
-            </span>
-            <h3 className="mt-4 text-lg font-bold text-slate-950">
-              Keep API secrets completely out of prompts
+          <div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1860F0]/12 text-[#1860F0]">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-5 w-5">
+                <rect x="4" y="11" width="16" height="9" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <h3 className="mt-5 text-xl font-extrabold tracking-tight text-black">
+              Maximize safety with zero-trust credential brokering
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Agents authenticate with scoped <code className="text-slate-800">frm_</code>{" "}
-              tokens while the Go gateway decrypts AES-256-GCM credentials only at dispatch.
+            <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-600">
+              Issue scoped <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-black">frm_</code>{" "}
+              agent tokens while AES-256-GCM secrets stay encrypted until edge dispatch.
             </p>
+          </div>
+        </div>
+
+        <div className="mt-16 overflow-hidden rounded-[28px] bg-[#B7A8FF] p-8 sm:p-12">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <h2 className="text-3xl leading-tight font-extrabold tracking-tight text-black sm:text-4xl">
+                Everything you need in one AI agent governance platform
+              </h2>
+              <p className="mt-3 text-base text-black/80">
+                7 live operator screens, Go Data Plane proxy, FastAPI Control Plane, and a
+                typed Python SDK ready out of the box.
+              </p>
+              <Link
+                href="/"
+                className="mt-6 inline-block rounded-full bg-black px-7 py-3.5 text-sm font-bold text-white transition hover:bg-neutral-800"
+              >
+                Try for free
+              </Link>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white/95 p-5 shadow-lg">
+                {[
+                  { label: "1. Agent Inventory", status: "Kill Switch Ready" },
+                  { label: "2. Policy Studio", status: "English → Rego" },
+                  { label: "3. Approvals Queue", status: "202 Replay" },
+                  { label: "4. Spend Budgets", status: "Redis Atomic Caps" },
+                  { label: "5. Audit Reports", status: "SHA-256 Chain" },
+                  { label: "6. Notifications & RBAC", status: "JWT + HMAC" },
+                ].map((screen) => (
+                  <div
+                    key={screen.label}
+                    className="rounded-xl border border-neutral-200/80 bg-[#FAFAFC] p-3"
+                  >
+                    <p className="text-xs font-extrabold text-black">{screen.label}</p>
+                    <p className="mt-1 text-[11px] font-semibold text-[#1860F0]">
+                      {screen.status}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl space-y-20 px-6 py-10">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
+      <section className="mx-auto max-w-[1180px] space-y-24 px-6 py-10">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-slate-950 p-6 text-slate-100 shadow-lg">
-              <p className="font-mono text-xs text-indigo-300">
-                Plain-English Policy Studio · OPA Compiler
-              </p>
-              <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3.5 text-xs text-slate-200">
-                &ldquo;Hold stripe payouts over 5000 and block drop_database&rdquo;
-              </div>
-              <pre className="mt-3 overflow-x-auto rounded-lg border border-slate-800 bg-slate-900/70 p-3.5 font-mono text-[11px] leading-relaxed text-emerald-300">
+            <h2 className="text-3xl leading-tight font-extrabold tracking-tight text-black sm:text-[38px]">
+              Design, Customize, Enforce – with Plain-English Rules
+            </h2>
+            <p className="mt-3.5 text-base text-neutral-600">
+              Write, simulate, and publish deterministic guardrails in seconds with Foreman’s
+              Policy Studio:
+            </p>
+            <ul className="mt-5 space-y-3 text-[15px] text-neutral-700">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#1860F0]" />
+                <span>Compile natural-language rules into versioned OPA Rego modules.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#1860F0]" />
+                <span>Dry-run sample JSON payloads before publishing to production traffic.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#1860F0]" />
+                <span>Run in audit-only shadow mode to measure impact safely.</span>
+              </li>
+            </ul>
+            <Link
+              href="/policies"
+              className="mt-7 inline-block rounded-full bg-[#1860F0] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#124ec7]"
+            >
+              Start using Policy Studio
+            </Link>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="rounded-[24px] bg-[#F3F1FF] p-6 sm:p-8">
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-[#B7A8FF]/40 px-3 py-1 text-xs font-bold text-black">
+                    Plain-English Prompt
+                  </span>
+                  <span className="text-xs font-bold text-[#1860F0]">v1 · ACTIVE</span>
+                </div>
+                <p className="mt-3 rounded-xl bg-neutral-50 p-3 text-xs font-semibold text-black">
+                  &ldquo;Hold stripe payouts over 5000 and block drop_database&rdquo;
+                </p>
+                <pre className="mt-3 overflow-x-auto rounded-xl bg-black p-4 font-mono text-[11px] leading-relaxed text-[#FFE97A]">
 {`package foreman.policy
 import rego.v1
 
@@ -268,275 +385,327 @@ default decision := "ALLOW"
 decision := "HOLD" if {
   to_number(input.payload.amount) > 5000
 }`}
-              </pre>
+                </pre>
+              </div>
             </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-              Policy Studio
-            </span>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
-              Compile, simulate, and enforce – in seconds
-            </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              <li>
-                • <strong>Deterministic Rego Compilation:</strong> Translates thresholds and
-                tool rules into versioned OPA policies.
-              </li>
-              <li>
-                • <strong>Audit-Only Shadow Mode:</strong> Measure policy impact on live
-                traffic before turning on enforcement.
-              </li>
-              <li>
-                • <strong>Sub-Millisecond Redis Sync:</strong> Publish active policy bundles
-                to every Go gateway worker instantly.
-              </li>
-            </ul>
-            <Link
-              href="/policies"
-              className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
-            >
-              Open Policy Studio
-            </Link>
           </div>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="order-2 lg:order-1 lg:col-span-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
-              Human-in-the-Loop Approvals
-            </span>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
-              Approve held tool calls with one-click idempotent replay
+            <div className="rounded-[24px] bg-[#FFE97A]/55 p-6 sm:p-8">
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-[#FFE97A] px-3 py-1 text-xs font-extrabold text-black">
+                    PENDING APPROVAL · 202 HOLD
+                  </span>
+                  <span className="font-mono text-xs text-neutral-500">POST /v1/payouts</span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-black">
+                  Agent: treasury-payout-bot (finance-ops)
+                </p>
+                <p className="mt-1 text-xs text-neutral-600">
+                  Policy matched: Payout ($7,500.00) exceeds $5,000.00 threshold
+                </p>
+                <div className="mt-4 flex items-center gap-2.5">
+                  <span className="rounded-full bg-[#1860F0] px-4 py-2 text-xs font-bold text-white">
+                    Approve &amp; Replay Upstream
+                  </span>
+                  <span className="rounded-full border border-neutral-300 px-4 py-2 text-xs font-bold text-black">
+                    Reject
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="order-1 lg:order-2 lg:col-span-6">
+            <h2 className="text-3xl leading-tight font-extrabold tracking-tight text-black sm:text-[38px]">
+              Automate approvals that keep high-risk actions safe
             </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              <li>
-                • <strong>Encrypted Payload Staging:</strong> Held requests are sealed with
-                tenant-scoped AES-256-GCM until reviewed.
+            <p className="mt-3.5 text-base text-neutral-600">
+              Set your thresholds once, and let Foreman route sensitive calls automatically:
+            </p>
+            <ul className="mt-5 space-y-3 text-[15px] text-neutral-700">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#857AEB]" />
+                <span>
+                  <strong>Encrypt held payloads at rest:</strong> Sealed with tenant-bound
+                  AES-256-GCM until an operator reviews them.
+                </span>
               </li>
-              <li>
-                • <strong>Exactly-Once Upstream Replay:</strong> Approving decrypts in memory
-                and replays once with duplicate-click protection.
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#857AEB]" />
+                <span>
+                  <strong>Alert approvers in real time:</strong> Dispatch signed HMAC-SHA256
+                  webhooks or Slack notifications immediately.
+                </span>
               </li>
-              <li>
-                • <strong>Signed Webhook Alerts:</strong> Notify approvers via HMAC-SHA256
-                webhooks or Slack channels the moment a ticket opens.
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full bg-[#857AEB]" />
+                <span>
+                  <strong>Replay idempotently once:</strong> Approving decrypts in memory and
+                  executes upstream with duplicate-click protection.
+                </span>
               </li>
             </ul>
             <Link
               href="/approvals"
-              className="mt-6 inline-block rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              className="mt-7 inline-block rounded-full bg-[#1860F0] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#124ec7]"
             >
-              View Approvals Queue
+              Open Approvals Queue
             </Link>
-          </div>
-
-          <div className="order-1 lg:order-2 lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-lg">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                  PENDING APPROVAL
-                </span>
-                <span className="font-mono text-xs text-slate-500">
-                  stripe · POST /v1/payouts
-                </span>
-              </div>
-              <p className="mt-3 text-sm font-semibold text-slate-900">
-                Agent: treasury-payout-bot (team: finance-ops)
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Reason: Payout amount ($7,500.00) exceeds $5,000.00 policy threshold
-              </p>
-              <div className="mt-5 flex items-center gap-2.5">
-                <span className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white">
-                  Approve &amp; Replay Upstream
-                </span>
-                <span className="rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700">
-                  Reject
-                </span>
-              </div>
-            </div>
           </div>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-slate-950 p-6 text-slate-100 shadow-lg">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-emerald-400">
-                  SHA-256 Hash Chain · VERIFIED
-                </span>
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
-                  RLS + KMS ACTIVE
-                </span>
-              </div>
-              <div className="mt-4 space-y-2 font-mono text-[11px] text-slate-300">
-                <p>seq #12 · prev: 8a4f...91c0 → hash: 3e9b...d402</p>
-                <p>seq #13 · prev: 3e9b...d402 → hash: 1f78...4686</p>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {["PostgreSQL RLS", "AWS KMS / Vault", "RBAC + JWT", "CSV & JSON Export"].map(
-                  (badge) => (
-                    <span
-                      key={badge}
-                      className="rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-300"
-                    >
-                      {badge}
-                    </span>
-                  ),
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-              Cryptographic Audit &amp; Isolation
-            </span>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
-              Tamper-evident audit logs and multi-tenant isolation built in
+            <h2 className="text-3xl leading-tight font-extrabold tracking-tight text-black sm:text-[38px]">
+              Highest data protection that builds trust
             </h2>
-            <ul className="mt-4 space-y-2.5 text-sm text-slate-600">
-              <li>
-                • <strong>Chained SHA-256 Event Log:</strong> Every decision hashes the prior
-                record to detect deletions or tampering.
+            <p className="mt-3.5 text-base text-neutral-600">
+              Security and compliance teams demand verifiable proof — Foreman builds it into
+              every database row and proxy request:
+            </p>
+            <ul className="mt-5 grid grid-cols-1 gap-2.5 text-[15px] font-semibold text-black sm:grid-cols-2">
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAFAFC] px-3.5 py-2.5">
+                <span className="text-[#1860F0]">✓</span> PostgreSQL RLS Isolation
               </li>
-              <li>
-                • <strong>PostgreSQL Row-Level Security:</strong> Strict per-tenant database
-                isolation enforced on every query.
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAFAFC] px-3.5 py-2.5">
+                <span className="text-[#1860F0]">✓</span> EU/UK Data Residency
               </li>
-              <li>
-                • <strong>Envelope Key Wrapping:</strong> Supports local master keys, AWS KMS,
-                and HashiCorp Vault Transit.
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAFAFC] px-3.5 py-2.5">
+                <span className="text-[#1860F0]">✓</span> AWS KMS &amp; Vault Transit
+              </li>
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAFAFC] px-3.5 py-2.5">
+                <span className="text-[#1860F0]">✓</span> Tamper-Evident SHA-256
               </li>
             </ul>
             <Link
               href="/audit"
-              className="mt-6 inline-block rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+              className="mt-7 inline-block rounded-full border-2 border-black px-6 py-2.5 text-sm font-bold text-black transition hover:bg-neutral-100"
             >
-              Inspect Audit Chain
+              Verify Audit Chain
             </Link>
           </div>
-        </div>
-      </section>
 
-      <section className="mt-14 border-y border-indigo-950 bg-indigo-950 py-14 text-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 text-center md:grid-cols-3">
-          <div>
-            <p className="text-4xl font-extrabold text-amber-400">&lt; 5 ms</p>
-            <p className="mt-2 text-sm font-semibold text-white">
-              Go Data Plane proxy overhead
-            </p>
-            <p className="mt-1 text-xs text-indigo-200">
-              In-memory OPA evaluation and Redis spend counters at the edge.
-            </p>
-          </div>
-          <div>
-            <p className="text-4xl font-extrabold text-amber-400">AES-256-GCM</p>
-            <p className="mt-2 text-sm font-semibold text-white">
-              Tenant-bound envelope encryption
-            </p>
-            <p className="mt-1 text-xs text-indigo-200">
-              Credentials and held payloads are never stored or logged in plaintext.
-            </p>
-          </div>
-          <div>
-            <p className="text-4xl font-extrabold text-amber-400">7 Screens</p>
-            <p className="mt-2 text-sm font-semibold text-white">
-              Complete governance console
-            </p>
-            <p className="mt-1 text-xs text-indigo-200">
-              Inventory, policies, approvals, budgets, audit exports, alerts, and RBAC.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <div className="text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight text-slate-950">
-            Deploy self-hosted or scale across every agent team
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Start immediately on your own infrastructure or upgrade for managed KMS and
-            multi-team compliance.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-          {DEPLOYMENT_TIERS.map((tier) => (
-            <div
-              key={tier.name}
-              className={`flex flex-col justify-between rounded-2xl border p-5 ${
-                tier.highlighted
-                  ? "border-indigo-600 bg-indigo-50/40 shadow-lg ring-1 ring-indigo-600"
-                  : "border-slate-200 bg-white shadow-sm"
-              }`}
-            >
-              <div>
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    tier.highlighted
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-100 text-slate-700"
-                  }`}
-                >
-                  {tier.badge}
-                </span>
-                <h3 className="mt-3 text-lg font-bold text-slate-950">{tier.name}</h3>
-                <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-2xl font-extrabold text-slate-950">{tier.price}</span>
-                  <span className="text-xs text-slate-500">{tier.period}</span>
+          <div className="lg:col-span-6">
+            <div className="rounded-[24px] bg-[#B7A8FF]/35 p-6 sm:p-8">
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-md">
+                <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                  <span className="text-xs font-extrabold text-black">
+                    Cryptographic Audit Ledger
+                  </span>
+                  <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold text-emerald-900">
+                    CHAIN VALID · 0 GAPS
+                  </span>
                 </div>
-                <p className="mt-3 text-xs font-semibold text-slate-800">{tier.quota}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{tier.detail}</p>
+                <div className="mt-3.5 space-y-2 font-mono text-[11px] text-neutral-700">
+                  <div className="rounded-lg bg-neutral-50 p-2.5">
+                    #12 · ALLOW · hash: <span className="font-bold text-black">3e9b...d402</span>
+                  </div>
+                  <div className="rounded-lg bg-neutral-50 p-2.5">
+                    #13 · BLOCK · prev: 3e9b...d402 →{" "}
+                    <span className="font-bold text-[#1860F0]">1f78...4686</span>
+                  </div>
+                </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              <Link
-                href={tier.ctaHref}
-                className={`mt-6 block rounded-lg px-3.5 py-2 text-center text-xs font-bold transition ${
-                  tier.highlighted
-                    ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
-                    : "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50"
+      <section className="mx-auto max-w-[1180px] px-6 py-20">
+        <div className="grid gap-8 rounded-[28px] border border-neutral-200 bg-[#FAFAFC] p-10 text-center md:grid-cols-3">
+          <div>
+            <p className="text-4xl font-extrabold tracking-tight text-[#1860F0] sm:text-5xl">
+              &lt; 5 ms
+            </p>
+            <p className="mt-2 text-base font-bold text-black">
+              Go Data Plane proxy latency
+            </p>
+            <p className="mt-1 text-sm text-neutral-500">
+              In-memory OPA Rego evaluation and atomic Redis budget checks at the edge.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-4xl font-extrabold tracking-tight text-black sm:text-5xl">
+              AES-256
+            </p>
+            <p className="mt-2 text-base font-bold text-black">
+              GCM envelope encryption
+            </p>
+            <p className="mt-1 text-sm text-neutral-500">
+              Tenant-scoped AAD key wrapping via AWS KMS, Vault Transit, or local master key.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-4xl font-extrabold tracking-tight text-[#857AEB] sm:text-5xl">
+              100%
+            </p>
+            <p className="mt-2 text-base font-bold text-black">
+              Chained SHA-256 audit trail
+            </p>
+            <p className="mt-1 text-sm text-neutral-500">
+              Every ALLOW, HOLD, and BLOCK decision hashed and exportable in JSON or CSV.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-10 text-center">
+          <Link
+            href="/"
+            className="inline-block rounded-full border-2 border-black px-6 py-2.5 text-sm font-bold text-black transition hover:bg-neutral-100"
+          >
+            View full governance console
+          </Link>
+        </div>
+      </section>
+
+      <section className="bg-[#FAFAFC] py-20">
+        <div className="mx-auto max-w-[1180px] px-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {PRICING_PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className={`relative flex flex-col justify-between rounded-2xl bg-white p-6 transition ${
+                  plan.featured
+                    ? "border-2 border-[#1860F0] shadow-[0_16px_40px_rgba(24,96,240,0.12)]"
+                    : "border border-neutral-200 shadow-xs"
                 }`}
               >
-                {tier.ctaLabel}
-              </Link>
-            </div>
-          ))}
+                <div>
+                  <div className="min-h-[26px]">
+                    {plan.tag && (
+                      <span className="inline-block rounded-full bg-[#FFE97A] px-3 py-0.5 text-[11px] font-extrabold text-black">
+                        {plan.tag}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="mt-2 text-xl font-extrabold text-black">{plan.name}</h3>
+                  <div className="mt-2 flex items-baseline gap-1">
+                    <span className="text-3xl font-extrabold tracking-tight text-black">
+                      {plan.price}
+                    </span>
+                    <span className="text-xs font-medium text-neutral-500">{plan.unit}</span>
+                  </div>
+
+                  <div className="my-5 border-t border-neutral-100" />
+
+                  <p className="text-lg font-extrabold text-black">{plan.primaryMetric}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-neutral-700">
+                    {plan.primarySub}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+                    {plan.secondarySub}
+                  </p>
+                </div>
+
+                <Link
+                  href={plan.href}
+                  className={`mt-7 block rounded-full py-2.5 text-center text-xs font-bold transition ${
+                    plan.featured
+                      ? "bg-[#1860F0] text-white hover:bg-[#124ec7]"
+                      : "border border-black bg-white text-black hover:bg-black hover:text-white"
+                  }`}
+                >
+                  {plan.ctaText}
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-14 grid gap-4 sm:grid-cols-3">
+            {REVIEW_BADGES.map((badge) => (
+              <div
+                key={badge.source}
+                className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white px-5 py-4"
+              >
+                <div>
+                  <p className="text-sm font-extrabold text-black">{badge.score}</p>
+                  <p className="text-xs text-neutral-500">{badge.source}</p>
+                </div>
+                <span className="rounded-full bg-[#F3F1FF] px-3 py-1 text-xs font-bold text-[#857AEB]">
+                  {badge.count}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-950 py-16 text-white">
-        <div className="mx-auto max-w-4xl px-6 text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Every AI agent governed. Zero blind spots.
-          </h2>
-          <p className="mt-3 text-sm text-slate-300">
-            Inspect live telemetry, test plain-English rules, or approve held actions in your
-            local Foreman stack right now.
+      <section className="mx-auto max-w-[1180px] px-6 py-20">
+        <h2 className="text-center text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
+          Chosen and trusted by engineering &amp; platform teams
+        </h2>
+
+        <div className="mx-auto mt-10 max-w-3xl rounded-[28px] bg-[#F3F1FF] p-8 sm:p-10">
+          <p className="text-lg leading-relaxed font-medium text-black">
+            &ldquo;Giving autonomous agents access to payment and production APIs used to be a
+            non-starter for our security review. Putting Foreman in front of our tools gave us
+            instant policy holds, vaulted keys, and a verifiable audit trail in one afternoon —
+            now it just works.&rdquo;
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3.5">
+          <div className="mt-6 flex items-center gap-3.5">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#857AEB] text-sm font-extrabold text-white">
+              DH
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-black">Daniel Harper</p>
+              <p className="text-xs font-medium text-neutral-600">
+                Principal Platform Architect · Meridian Treasury
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#B7A8FF] py-20">
+        <div className="mx-auto max-w-4xl px-6 text-center">
+          <h2 className="text-4xl leading-tight font-extrabold tracking-tight text-black sm:text-5xl">
+            Unlimited agents. Zero blind spots.
+          </h2>
+          <p className="mt-3 text-base font-medium text-black/80">
+            Open your live Foreman Governance Console to test policies, approve held actions,
+            and inspect the cryptographic audit trail.
+          </p>
+          <div className="mt-8">
             <Link
               href="/"
-              className="rounded-lg bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-300"
+              className="inline-block rounded-full bg-[#1860F0] px-8 py-4 text-sm font-bold text-white shadow-md transition hover:bg-[#124ec7]"
             >
-              Enter Governance Console
-            </Link>
-            <Link
-              href="/agents"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:border-slate-500"
-            >
-              Register an Agent
+              Start for free
             </Link>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-slate-800 bg-slate-950 py-6 text-center text-xs text-slate-500">
-        Foreman AI Agent Governance · Data Plane (:8080) · Control Plane (:8000) · Console
-        (:3000)
+      <footer className="bg-black py-8 text-white">
+        <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-4 px-6 sm:flex-row">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#857AEB] text-white">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="h-3.5 w-3.5"
+              >
+                <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                <rect x="13" y="13" width="7" height="7" rx="1.5" />
+                <path d="M11 7.5h3.5A2 2 0 0 1 16.5 9.5V13" />
+              </svg>
+            </span>
+            <span className="text-lg font-extrabold tracking-tight lowercase">foreman</span>
+          </div>
+
+          <p className="text-xs text-neutral-400">
+            Copyright © 2026 Foreman AI Governance · Data Plane (:8080) · Control Plane (:8000)
+          </p>
+        </div>
       </footer>
     </div>
   );
