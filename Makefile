@@ -51,6 +51,8 @@ check:
 	@echo "=== Checking Python Control Plane ===" && cd apps/control-plane && uv run ruff check src scripts tests && uv run mypy src scripts tests && uv run pytest -v
 	@echo "=== Checking Next.js Dashboard ===" && cd apps/dashboard && pnpm typecheck
 
+	@echo "=== Checking Python SDK ==="
+	cd packages/sdk-python && uv run ruff check src tests examples && uv run mypy src tests examples && uv run pytest -q
 openapi:
 	@cd apps/control-plane && uv run python scripts/export_openapi.py
 

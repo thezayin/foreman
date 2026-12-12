@@ -86,7 +86,10 @@ class ForemanMcpClient:
                 timeout_seconds=timeout_seconds,
             )
             if ticket.status != "approved":
-                reason = ticket.decision_comment or f"Approval ticket {ticket.id} was {ticket.status}"
+                reason = (
+                    ticket.decision_comment
+                    or f"Approval ticket {ticket.id} was {ticket.status}"
+                )
                 raise ForemanPolicyBlockedError(message=reason, status_code=403) from hold_err
 
             replay_body = ticket.replay_response_body or ""
@@ -153,7 +156,10 @@ class AsyncForemanMcpClient:
                 timeout_seconds=timeout_seconds,
             )
             if ticket.status != "approved":
-                reason = ticket.decision_comment or f"Approval ticket {ticket.id} was {ticket.status}"
+                reason = (
+                    ticket.decision_comment
+                    or f"Approval ticket {ticket.id} was {ticket.status}"
+                )
                 raise ForemanPolicyBlockedError(message=reason, status_code=403) from hold_err
 
             replay_body = ticket.replay_response_body or ""
