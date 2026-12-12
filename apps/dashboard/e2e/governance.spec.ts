@@ -52,7 +52,9 @@ test.describe("Foreman Governance Console E2E", () => {
     await page.getByPlaceholder("alice@acme.co.uk").fill(`approver-${suffix}@acme.co.uk`);
     await page.getByRole("button", { name: "Add Operator" }).click();
 
-    await expect(page.getByText(`approver-${suffix}@acme.co.uk`)).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: `approver-${suffix}@acme.co.uk` }),
+    ).toBeVisible();
   });
 
   test("creates and deletes an HMAC notification channel with one-time secret reveal", async ({
@@ -74,11 +76,11 @@ test.describe("Foreman Governance Console E2E", () => {
     await page.getByRole("button", { name: "Add Notification Channel" }).click();
 
     await expect(page.getByText(/One-Time HMAC Signing Secret/)).toBeVisible();
-    await expect(page.getByText(channelName)).toBeVisible();
+    await expect(page.getByRole("heading", { name: channelName })).toBeVisible();
 
     const card = page.locator("article", { hasText: channelName });
     await card.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByText(channelName)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: channelName })).toHaveCount(0);
   });
 
   test("holds high-value payout at gateway and approves it in /approvals UI", async ({
@@ -126,9 +128,10 @@ test.describe("Foreman Governance Console E2E", () => {
         clauses: [
           {
             effect: "HOLD",
-            field: "amount",
-            operator: "gt",
-            value: 5000,
+            field_path: "amount",
+            operator: ">",
+            threshold_value: 5000,
+            reason: "Payout amount exceeds 5000 threshold",
           },
         ],
         test_cases: [],
@@ -137,16 +140,15 @@ test.describe("Foreman Governance Console E2E", () => {
     expect(policyRes.ok()).toBeTruthy();
     const policyBody = (await policyRes.json()) as {
       id: string;
-      versions: Array<{ id: string }>;
+      latest_version: { id: string } | null;
     };
-    const firstVersion = policyBody.versions[0];
-    expect(firstVersion).toBeDefined();
-    if (!firstVersion) {
-      throw new Error("Policy creation returned no versions");
+    expect(policyBody.latest_version).not.toBeNull();
+    if (!policyBody.latest_version) {
+      throw new Error("Policy creation returned no latest_version");
     }
 
     const publishRes = await request.post(
-      `${CONTROL_PLANE_URL}/v1/policies/${policyBody.id}/versions/${firstVersion.id}/publish`,
+      `${CONTROL_PLANE_URL}/v1/policies/${policyBody.id}/versions/${policyBody.latest_version.id}/publish`,
       { headers: adminHeaders },
     );
     expect(publishRes.ok()).toBeTruthy();
@@ -175,6 +177,8 @@ test.describe("Foreman Governance Console E2E", () => {
     await expect(ticketCard).toBeVisible();
     await ticketCard.getByRole("button", { name: "Approve & Replay Upstream" }).click();
 
-    await expect(ticketCard.getByText(/approved|Upstream Replay Status/)).toBeVisible();
+    await expect(
+      ticketCard.getByText("Upstream Replay Status: HTTP 200"),
+    ).toBeVisible();
   });
 });
