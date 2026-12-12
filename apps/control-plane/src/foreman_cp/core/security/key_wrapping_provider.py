@@ -255,7 +255,7 @@ class AwsKmsEnvelopeProvider(KeyWrappingProvider):
             f"{hashlib.sha256(canonical_request.encode('utf-8')).hexdigest()}"
         )
 
-        k_date = _hmac_sha256(f"AWS4{self._secret_access_key}".encode("utf-8"), date_stamp)
+        k_date = _hmac_sha256(f"AWS4{self._secret_access_key}".encode(), date_stamp)
         k_region = _hmac_sha256(k_date, self._region)
         k_service = _hmac_sha256(k_region, "kms")
         k_signing = _hmac_sha256(k_service, "aws4_request")

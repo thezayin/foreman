@@ -10,13 +10,13 @@ from foreman_cp.core.database.postgres import create_postgres_pool
 from foreman_cp.core.database.redis import create_redis_client
 from foreman_cp.core.policy.impl.deterministic_rego_compiler import DeterministicRegoCompiler
 from foreman_cp.core.security.impl.aes_gcm_envelope_cipher import AesGcmEnvelopeCipher
+from foreman_cp.core.security.impl.sha256_token_generator import Sha256AgentTokenGenerator
 from foreman_cp.core.security.key_wrapping_provider import (
     AwsKmsEnvelopeProvider,
     HashiCorpVaultTransitProvider,
     KeyWrappingProvider,
     LocalMasterKeyProvider,
 )
-from foreman_cp.core.security.impl.sha256_token_generator import Sha256AgentTokenGenerator
 from foreman_cp.features.agents.data.repositories.agent_repository_impl import (
     AgentRepositoryImpl,
 )
@@ -143,8 +143,6 @@ from foreman_cp.features.vault.domain.usecases.impl.list_credentials_usecase_imp
 from foreman_cp.features.vault.domain.usecases.impl.store_credential_usecase_impl import (
     StoreCredentialUseCaseImpl,
 )
-
-
 
 
 def _build_key_wrapping_provider() -> KeyWrappingProvider:
