@@ -130,7 +130,11 @@ def test_mcp_client_raises_blocked_when_approval_rejected() -> None:
         pytest.raises(ForemanPolicyBlockedError, match="Unverified beneficiary"),
     ):
         mcp = ForemanMcpClient(client)
-        mcp.call_tool_with_approval_wait("wire_transfer", {"amount": 9000}, poll_interval_seconds=0.01)
+        mcp.call_tool_with_approval_wait(
+            "wire_transfer",
+            {"amount": 9000},
+            poll_interval_seconds=0.01,
+        )
 
     http_client.close()
 
@@ -212,7 +216,10 @@ def test_openai_and_anthropic_http_hooks_inject_auth_and_map_hold_error() -> Non
         transport=httpx.MockTransport(handler),
     )
     with pytest.raises(ForemanPolicyHoldError) as exc_info:
-        anthropic_http.post("http://localhost:8080/v1/messages", json={"model": "claude-sonnet-4-6"})
+        anthropic_http.post(
+            "http://localhost:8080/v1/messages",
+            json={"model": "claude-sonnet-4-6"},
+        )
     assert exc_info.value.ticket_id == ticket_uuid
     anthropic_http.close()
 
