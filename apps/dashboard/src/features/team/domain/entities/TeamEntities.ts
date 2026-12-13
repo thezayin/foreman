@@ -15,6 +15,7 @@ export interface CreateTenantUserCommand {
   readonly fullName: string;
   readonly role: ForemanRole;
   readonly externalAuthId?: string;
+  readonly password?: string;
 }
 
 export interface VerifiedPrincipalEntity {

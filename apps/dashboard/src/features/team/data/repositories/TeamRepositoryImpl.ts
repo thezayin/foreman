@@ -104,6 +104,7 @@ export class TeamRepositoryImpl implements TeamRepository {
           full_name: command.fullName,
           role: command.role,
           external_auth_id: command.externalAuthId ?? null,
+          password: command.password && command.password.trim().length > 0 ? command.password : null,
         },
         timeoutMs: 5000,
       });

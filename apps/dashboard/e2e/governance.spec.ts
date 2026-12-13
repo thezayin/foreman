@@ -7,6 +7,31 @@ const GATEWAY_URL = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:808
 const UPSTREAM_URL = process.env.E2E_UPSTREAM_URL ?? "http://127.0.0.1:9999";
 
 test.describe("Foreman Governance Console E2E", () => {
+  test("authenticates via /login with password and signs out cleanly", async ({ page }) => {
+    await page.goto("/login");
+
+    await expect(
+      page.getByRole("heading", { name: "Sign in to Foreman" }),
+    ).toBeVisible();
+
+    await page.getByLabel("Work Email").fill("admin@acme.co.uk");
+    await page.getByLabel("Password").fill("WrongPassword123!");
+    await page.getByRole("button", { name: "Sign In to Console" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+
+    await page.getByLabel("Password").fill("ForemanAdmin123!");
+    await page.getByRole("button", { name: "Sign In to Console" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Foreman Governance Console" }),
+    ).toBeVisible();
+    await expect(page.getByText("JWT Bearer")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign Out" }).click();
+    await expect(page.getByText("Dev Header")).toBeVisible();
+  });
+
   test("renders live telemetry and all 7 governance routes", async ({ page }) => {
     await page.goto("/");
 
