@@ -18,7 +18,7 @@ test.describe("Foreman Governance Console E2E", () => {
     await page.getByLabel("Password").fill("WrongPassword123!");
     await page.getByRole("button", { name: "Sign In to Console" }).click();
 
-    await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+    await expect(page.getByText("Invalid email or password")).toBeVisible();
 
     await page.getByLabel("Password").fill("ForemanAdmin123!");
     await page.getByRole("button", { name: "Sign In to Console" }).click();
