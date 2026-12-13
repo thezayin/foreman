@@ -3,7 +3,10 @@ from uuid import UUID
 
 from foreman_cp.core.auth.principal import Role
 from foreman_cp.core.result.result import Result
-from foreman_cp.features.users.domain.entities.user_entities import TenantUserEntity
+from foreman_cp.features.users.domain.entities.user_entities import (
+    TenantUserEntity,
+    UserAuthRecord,
+)
 
 
 class UserRepository(ABC):
@@ -15,7 +18,26 @@ class UserRepository(ABC):
         full_name: str,
         role: Role,
         external_auth_id: str | None,
+        password_hash: str | None = None,
     ) -> Result[TenantUserEntity]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def find_user_for_login(
+        self,
+        email: str,
+        tenant_id: UUID | None = None,
+    ) -> Result[UserAuthRecord | None]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def ensure_bootstrap_admin(
+        self,
+        tenant_id: UUID,
+        email: str,
+        full_name: str,
+        password_hash: str,
+    ) -> None:
         raise NotImplementedError
 
     @abstractmethod

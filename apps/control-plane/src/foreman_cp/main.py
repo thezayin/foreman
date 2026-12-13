@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +18,7 @@ from foreman_cp.core.security.key_wrapping_provider import (
     KeyWrappingProvider,
     LocalMasterKeyProvider,
 )
+from foreman_cp.core.security.password_hasher import hash_password
 from foreman_cp.features.agents.data.repositories.agent_repository_impl import (
     AgentRepositoryImpl,
 )
@@ -128,6 +130,7 @@ from foreman_cp.features.users.data.repositories.user_repository_impl import (
 )
 from foreman_cp.features.users.delivery.http.user_router import auth_router, users_router
 from foreman_cp.features.users.domain.usecases.impl.user_usecases_impl import (
+    AuthenticateUserUseCaseImpl,
     CreateTenantUserUseCaseImpl,
     DeleteTenantUserUseCaseImpl,
     ListTenantUsersUseCaseImpl,
@@ -292,6 +295,14 @@ def create_app() -> FastAPI:
         )
 
         user_repo = UserRepositoryImpl(pg_pool=pg_pool)
+        if settings.bootstrap_admin_email and settings.bootstrap_admin_password:
+            await user_repo.ensure_bootstrap_admin(
+                tenant_id=UUID(settings.default_tenant_id),
+                email=settings.bootstrap_admin_email,
+                full_name="Foreman Workspace Admin",
+                password_hash=hash_password(settings.bootstrap_admin_password),
+            )
+        app.state.authenticate_user_use_case = AuthenticateUserUseCaseImpl(repository=user_repo)
         app.state.create_user_use_case = CreateTenantUserUseCaseImpl(repository=user_repo)
         app.state.list_users_use_case = ListTenantUsersUseCaseImpl(repository=user_repo)
         app.state.update_user_role_use_case = UpdateTenantUserRoleUseCaseImpl(repository=user_repo)
@@ -307,9 +318,11 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.state.app_env = settings.app_env
+    app.state.default_tenant_id = settings.default_tenant_id
     app.state.jwt_verifier = jwt_verifier
     app.state.jwt_hs256_secret = settings.jwt_hs256_secret
-    app.state.allow_dev_header_auth = settings.allow_dev_header_auth
+    app.state.allow_dev_header_auth = settings.effective_allow_dev_header_auth
 
     app.add_middleware(
         CORSMiddleware,

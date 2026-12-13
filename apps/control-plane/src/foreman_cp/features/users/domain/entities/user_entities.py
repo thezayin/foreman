@@ -14,3 +14,13 @@ class TenantUserEntity:
     role: Role
     external_auth_id: str | None
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class UserAuthRecord:
+    id: UUID
+    tenant_id: UUID
+    email: str
+    full_name: str
+    role: Role
+    password_hash: str | None

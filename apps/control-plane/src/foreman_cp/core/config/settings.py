@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     jwt_expected_issuer: str | None = None
     jwt_expected_audience: str | None = None
     allow_dev_header_auth: bool = True
+    default_tenant_id: str = "00000000-0000-0000-0000-000000000001"
+    bootstrap_admin_email: str = "admin@acme.co.uk"
+    bootstrap_admin_password: str = "ForemanAdmin123!"
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() in {"prod", "production"}
+
+    @property
+    def effective_allow_dev_header_auth(self) -> bool:
+        if self.is_production:
+            return False
+        return self.allow_dev_header_auth
 
 
 def get_settings() -> Settings:
