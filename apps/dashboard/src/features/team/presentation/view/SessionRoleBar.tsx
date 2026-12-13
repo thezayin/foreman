@@ -51,7 +51,7 @@ export function SessionRoleBar({ onSessionChange }: SessionRoleBarProps) {
         </span>
         <span className="font-mono font-semibold text-black">{email}</span>
         <span className="rounded-full bg-[#FFE97A] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-black">
-          {hasJwt ? "Signed JWT" : "Dev Header"}
+          {hasJwt ? "JWT Bearer" : "Dev Header"}
         </span>
       </div>
 

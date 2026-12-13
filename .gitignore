@@ -38,3 +38,5 @@ dist/
 *.tfstate
 *.tfstate.*
 *.tsbuildinfo
+apps/dashboard/test-results/
+apps/dashboard/playwright-report/
