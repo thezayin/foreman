@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: foreman-system
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 04-gateway.yaml
+  - 05-control-plane.yaml
+  - 06-dashboard.yaml
+  - 07-ingress.yaml

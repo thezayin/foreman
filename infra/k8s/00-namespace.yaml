@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: foreman-system
+  labels:
+    app.kubernetes.io/name: foreman
+    app.kubernetes.io/part-of: foreman-governance

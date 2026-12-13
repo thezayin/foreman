@@ -1,0 +1,48 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: foreman-ingress
+  namespace: foreman-system
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - console.foreman.example.com
+        - api.foreman.example.com
+        - gateway.foreman.example.com
+      secretName: foreman-tls
+  rules:
+    - host: console.foreman.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: foreman-dashboard
+                port:
+                  number: 3000
+    - host: api.foreman.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: foreman-control-plane
+                port:
+                  number: 8000
+    - host: gateway.foreman.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: foreman-gateway
+                port:
+                  number: 8080

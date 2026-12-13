@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: foreman-config
+  namespace: foreman-system
+  labels:
+    app.kubernetes.io/part-of: foreman-governance
+data:
+  APP_ENV: "production"
+  ALLOW_DEV_HEADER_AUTH: "false"
+  DATA_RESIDENCY_REGION: "eu-west-2"
+  GATEWAY_PORT: "8080"
+  CONTROL_PLANE_PORT: "8000"
+  DASHBOARD_PORT: "3000"
+  KMS_PROVIDER: "local"
+  AWS_REGION: "eu-west-2"
+  VAULT_TRANSIT_MOUNT: "transit"
+  VAULT_TRANSIT_KEY: "foreman-tenant-kek"
+  DEFAULT_TENANT_ID: "00000000-0000-0000-0000-000000000001"
+  BOOTSTRAP_ADMIN_EMAIL: "admin@acme.co.uk"
+  DASHBOARD_URL: "https://console.foreman.example.com"

@@ -1,0 +1,44 @@
+# Run schema and PostgreSQL Row-Level Security (RLS) migrations before rolling out APIs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: foreman-db-migrate
+  namespace: foreman-system
+  labels:
+    app.kubernetes.io/name: foreman-db-migrate
+    app.kubernetes.io/part-of: foreman-governance
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: foreman-db-migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: psql-migrate
+          image: postgres:16-alpine
+          env:
+            - name: ADMIN_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: foreman-secrets
+                  key: ADMIN_DATABASE_URL
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              for f in /migrations/*.sql; do
+                echo "Applying $f..."
+                psql -v ON_ERROR_STOP=1 "$ADMIN_DATABASE_URL" -f "$f"
+              done
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: foreman-migrations
